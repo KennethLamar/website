@@ -23,6 +23,15 @@ function formatNumber(value: unknown): string | undefined {
   return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(1)));
 }
 
+function parseMetadataDate(value: unknown): Date | undefined {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
+  if (typeof value === 'string' && value.trim()) {
+    const d = new Date(value);
+    if (!Number.isNaN(d.getTime())) return d;
+  }
+  return undefined;
+}
+
 function slugifyId(name: string): string {
   return (
     name
@@ -80,7 +89,7 @@ const photos = defineCollection({
         const id = slugifyId(title);
         seenIds.add(id);
 
-        const digest = generateDigest(`${file}:${stat.size}:${stat.mtimeMs}`);
+        const digest = generateDigest(`v3:${file}:${stat.size}:${stat.mtimeMs}`);
         const existing = store.get(id);
         if (existing && existing.digest === digest) continue;
         toProcess.push({ file, fullPath, stat, title, id, digest });
@@ -106,12 +115,24 @@ const photos = defineCollection({
                 })
                 .catch(() => null)) || {};
 
-            const takenAt =
-              exifData.DateTimeOriginal instanceof Date
-                ? exifData.DateTimeOriginal
-                : exifData.CreateDate instanceof Date
-                  ? exifData.CreateDate
-                  : stat.mtime;
+            let takenAt =
+              parseMetadataDate(exifData.DateTimeOriginal) ??
+              parseMetadataDate(exifData.CreateDate);
+
+            // Some editors (e.g. Lightroom/Photoshop exports) store CreateDate/DateCreated
+            // in XMP or IPTC rather than EXIF. Note: exifr's `pick` option skips XMP/IPTC.
+            if (!takenAt) {
+              const xmpIptc =
+                (await exifr
+                  .parse(fullPath, { tiff: false, exif: false, xmp: true, iptc: true })
+                  .catch(() => null)) || {};
+              takenAt =
+                parseMetadataDate(xmpIptc.DateTimeOriginal) ??
+                parseMetadataDate(xmpIptc.CreateDate) ??
+                parseMetadataDate(xmpIptc.DateCreated);
+            }
+
+            takenAt ??= stat.mtime;
 
             const rawData = {
               title,
