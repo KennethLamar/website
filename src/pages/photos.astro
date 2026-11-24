@@ -1,5 +1,5 @@
 ---
-import { Picture } from 'astro:assets';
+import { getImage, Picture } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import Intro from '@components/Intro.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -31,22 +31,31 @@ function formatExif(d: (typeof sortedPhotos)[number]['data']): string {
   return parts.join(' · ');
 }
 
-const photos = sortedPhotos.map((entry, idx) => {
-  const { image, title, takenAt } = entry.data;
-  return {
-    id: entry.id,
-    image,
-    title,
-    dateLabel: formatDate(takenAt),
-    exif: formatExif(entry.data),
-    aspectRatio: Number((image.width / image.height).toFixed(4)),
-    originalSrc: image.src,
-    originalWidth: image.width,
-    originalHeight: image.height,
-    eager: idx < 2,
-    priority: idx === 0,
-  };
-});
+const photos = await Promise.all(
+  sortedPhotos.map(async (entry, idx) => {
+    const { image, title, takenAt } = entry.data;
+    const fullImage = await getImage({
+      src: image,
+      width: image.width,
+      format: 'jpeg',
+      quality: 90,
+      layout: 'none',
+    });
+    return {
+      id: entry.id,
+      image,
+      title,
+      dateLabel: formatDate(takenAt),
+      exif: formatExif(entry.data),
+      aspectRatio: Number((image.width / image.height).toFixed(4)),
+      originalSrc: fullImage.src,
+      originalWidth: image.width,
+      originalHeight: image.height,
+      eager: idx < 2,
+      priority: idx === 0,
+    };
+  })
+);
 
 const socialImage = sortedPhotos[0]?.data.image;
 ---
@@ -84,6 +93,7 @@ const socialImage = sortedPhotos[0]?.data.image;
                   alt={photo.title}
                   formats={['avif', 'webp']}
                   fallbackFormat="jpeg"
+                  width={Math.min(photo.image.width, 800)}
                   widths={[400, 800]}
                   sizes="(min-width: 80rem) 460px, (min-width: 48rem) 380px, 95vw"
                   layout="none"

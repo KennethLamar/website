@@ -19,19 +19,19 @@ const isSvg = isMetadata && src.format === 'svg';
 let fullSizeHref: string;
 if (!isMetadata) {
   fullSizeHref = src;
-} else if (src.format === 'tiff') {
-  // Browsers cannot display raw TIFF directly; emit a full-resolution high-quality JPEG.
-  const fullJpeg = await getImage({
+} else if (isGif || isSvg) {
+  // Preserve animated GIFs and vector SVGs unmodified.
+  fullSizeHref = src.src;
+} else {
+  // Full-resolution compressed image in dist (keeps originals untouched in repo).
+  const fullImage = await getImage({
     src,
     width: src.width,
-    format: 'jpeg',
-    quality: 95,
+    format: src.format === 'png' ? 'png' : 'jpeg',
+    quality: 90,
     layout: 'none',
   });
-  fullSizeHref = fullJpeg.src;
-} else {
-  // Unmodified full-quality original file (JPEG, PNG, GIF, WebP, SVG)
-  fullSizeHref = src.src;
+  fullSizeHref = fullImage.src;
 }
 
 // For SVGs, render SVG by default via <source type="image/svg+xml"> with a PNG <img> fallback

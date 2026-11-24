@@ -95,6 +95,34 @@ function collectReferencedCacheAssets(distDir: string): {
   return { yt, previews };
 }
 
+const MAX_CF_PAGES_FILE_BYTES = 25 * 1024 * 1024;
+
+function checkAssetSizeLimit(distDir: string): void {
+  const oversized: Array<{ file: string; bytes: number }> = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else {
+        const size = fs.statSync(full).size;
+        if (size >= MAX_CF_PAGES_FILE_BYTES) {
+          oversized.push({ file: path.relative(distDir, full), bytes: size });
+        }
+      }
+    }
+  };
+  walk(distDir);
+  if (oversized.length > 0) {
+    const details = oversized
+      .map((o) => `  - ${o.file} (${(o.bytes / (1024 * 1024)).toFixed(2)} MiB)`)
+      .join('\n');
+    throw new Error(
+      `Cloudflare Pages 25 MiB per-file limit exceeded in dist/:\n${details}`
+    );
+  }
+}
+
 function compressTextAssets(distDir: string): void {
   let count = 0;
   const walk = (dir: string) => {
@@ -251,6 +279,7 @@ export default function sitePipeline(): AstroIntegration {
         }
 
         compressTextAssets(distDir);
+        checkAssetSizeLimit(distDir);
       },
     },
   };
