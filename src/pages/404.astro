@@ -1,0 +1,26 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+---
+
+<PageLayout title="404 - Not Found" metaDesc="This page could not be found.">
+  <p>
+    We’re sorry, but that content can’t be found. Please go{' '}
+    <a href="/">back to home</a>.
+  </p>
+  <p>
+    If this page used to exist, you can also look for it in the{' '}
+    <a id="wayback-url" href="https://web.archive.org/web/*/kennethmlamar.com*">Wayback Machine</a>.
+  </p>
+  <blockquote>
+    <p>
+      The Web page you seek<br />cannot be located but<br />endless more exist.
+    </p>
+  </blockquote>
+</PageLayout>
+
+<script>
+  const wayback = document.getElementById('wayback-url') as HTMLAnchorElement | null;
+  if (wayback) {
+    wayback.href = `https://web.archive.org/web/${document.URL}`;
+  }
+</script>

@@ -1,0 +1,135 @@
+---
+import type { ImageMetadata } from 'astro';
+import { getImage, Picture } from 'astro:assets';
+
+interface Props {
+  src: ImageMetadata | string;
+  alt?: string;
+  title?: string;
+  [key: string]: unknown;
+}
+
+const { src, alt = '', title } = Astro.props;
+const caption = typeof title === 'string' && title.trim() ? title.trim() : null;
+
+const isMetadata = typeof src === 'object' && src !== null && 'width' in src;
+const isGif = isMetadata && src.format === 'gif';
+const isSvg = isMetadata && src.format === 'svg';
+
+let fullSizeHref: string;
+if (!isMetadata) {
+  fullSizeHref = src;
+} else if (src.format === 'tiff') {
+  // Browsers cannot display raw TIFF directly; emit a full-resolution high-quality JPEG.
+  const fullJpeg = await getImage({
+    src,
+    width: src.width,
+    format: 'jpeg',
+    quality: 95,
+    layout: 'none',
+  });
+  fullSizeHref = fullJpeg.src;
+} else {
+  // Unmodified full-quality original file (JPEG, PNG, GIF, WebP, SVG)
+  fullSizeHref = src.src;
+}
+
+// For SVGs, render SVG by default via <source type="image/svg+xml"> with a PNG <img> fallback
+// for ancient browsers that don't support SVG or <picture>.
+const svgPngFallback = isSvg
+  ? await getImage({
+      src,
+      width: Math.min(src.width, 1856),
+      format: 'png',
+      layout: 'none',
+    })
+  : null;
+
+const BASE_WIDTHS = [300, 600, 928, 1280, 1856];
+const widths =
+  isMetadata && !isGif && !isSvg
+    ? [...BASE_WIDTHS.filter((w) => w < src.width), src.width]
+    : [];
+const fallbackFormat = isMetadata && src.format === 'png' ? 'png' : 'jpeg';
+---
+
+{
+  caption ? (
+    <figure>
+      <a class="img" href={fullSizeHref} title="Click to view full-size">
+        {isSvg && svgPngFallback ? (
+          <picture>
+            <source srcset={src.src} type="image/svg+xml" />
+            <img
+              src={svgPngFallback.src}
+              alt={alt}
+              width={src.width}
+              height={src.height}
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+        ) : isMetadata && !isGif ? (
+          <Picture
+            src={src}
+            alt={alt}
+            formats={['avif', 'webp']}
+            fallbackFormat={fallbackFormat}
+            widths={widths}
+            sizes="(min-width: 58rem) 928px, calc(100vw - 2rem)"
+            layout="none"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <img
+            src={isMetadata ? src.src : src}
+            alt={alt}
+            width={isMetadata ? src.width : undefined}
+            height={isMetadata ? src.height : undefined}
+            loading="lazy"
+            decoding="async"
+          />
+        )}
+      </a>
+      <figcaption>{caption}</figcaption>
+    </figure>
+  ) : (
+    <a class="img" href={fullSizeHref} title="Click to view full-size">
+      {isSvg && svgPngFallback ? (
+        <picture>
+          <source srcset={src.src} type="image/svg+xml" />
+          <img
+            src={svgPngFallback.src}
+            alt={alt}
+            width={src.width}
+            height={src.height}
+            loading="lazy"
+            decoding="async"
+          />
+        </picture>
+      ) : isMetadata && !isGif ? (
+        <Picture
+          src={src}
+          alt={alt}
+          formats={['avif', 'webp']}
+          fallbackFormat={fallbackFormat}
+          widths={widths}
+          sizes="(min-width: 58rem) 928px, calc(100vw - 2rem)"
+          layout="none"
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <img
+          src={isMetadata ? src.src : src}
+          alt={alt}
+          width={isMetadata ? src.width : undefined}
+          height={isMetadata ? src.height : undefined}
+          loading="lazy"
+          decoding="async"
+        />
+      )}
+    </a>
+  )
+}

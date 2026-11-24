@@ -1,0 +1,75 @@
+---
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import site from '../data/site.json';
+
+interface Props {
+  title: string;
+  metaTitle?: string;
+  metaDesc?: string;
+  socialImage?: ImageMetadata | string;
+  ogType?: 'website' | 'article';
+}
+
+const { title, metaTitle, metaDesc, socialImage, ogType = 'website' } = Astro.props;
+
+const siteBase = Astro.site ?? new URL(site.url);
+const pageTitle = metaTitle || `${title} - ${site.name}`;
+const currentUrl = new URL(Astro.url.pathname, siteBase).href;
+const twitterHandle = site.authorHandle
+  ? `@${site.authorHandle.replace('@', '')}`
+  : null;
+
+let resolvedSocialImage: string | undefined;
+if (typeof socialImage === 'string') {
+  resolvedSocialImage = new URL(socialImage, siteBase).href;
+} else if (socialImage) {
+  const format = socialImage.format === 'tiff' ? 'jpg' : socialImage.format;
+  const optimized = await getImage({
+    src: socialImage,
+    width: Math.min(socialImage.width, 1200),
+    format,
+  });
+  resolvedSocialImage = new URL(optimized.src, siteBase).href;
+}
+---
+
+<title>{pageTitle}</title>
+<link rel="canonical" href={currentUrl} />
+
+<meta property="og:site_name" content={site.name} />
+<meta property="og:title" content={title} />
+<meta property="twitter:title" content={title} />
+<meta property="og:type" content={ogType} />
+<meta property="og:url" content={currentUrl} />
+
+{
+  twitterHandle && (
+    <>
+      <meta name="twitter:creator" content={twitterHandle} />
+      <meta name="twitter:site" content={twitterHandle} />
+    </>
+  )
+}
+
+{
+  metaDesc && (
+    <>
+      <meta name="description" content={metaDesc} />
+      <meta name="twitter:description" content={metaDesc} />
+      <meta property="og:description" content={metaDesc} />
+    </>
+  )
+}
+
+{
+  resolvedSocialImage && (
+    <>
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta property="og:image" content={resolvedSocialImage} />
+      <meta name="twitter:image" content={resolvedSocialImage} />
+      <meta property="og:image:alt" content={`Page image for ${site.name}`} />
+      <meta name="twitter:image:alt" content={`Page image for ${site.name}`} />
+    </>
+  )
+}

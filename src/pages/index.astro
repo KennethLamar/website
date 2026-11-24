@@ -1,0 +1,30 @@
+---
+import Intro from '../components/Intro.astro';
+import Pagination from '../components/Pagination.astro';
+import PostList from '../components/PostList.astro';
+import site from '../data/site.json';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getLivePosts } from '../lib/posts';
+
+const allPosts = await getLivePosts();
+const feedPosts = allPosts.slice(0, site.maxPostsPerPage);
+const hasMore = feedPosts.length < allPosts.length;
+---
+
+<BaseLayout
+  title="Welcome!"
+  metaDesc="This website provides coverage of my projects, both personal and professional."
+  socialImage="/assets/images/favicon.png"
+>
+  <main id="main-content" tabindex="-1">
+    <Intro heading="Welcome!">
+      <p>
+        This website provides coverage of my projects, both{' '}
+        <a href="/tags/personal/">personal</a> and{' '}
+        <a href="/tags/professional/">professional</a>.
+      </p>
+    </Intro>
+    <PostList heading="Latest posts" posts={feedPosts} />
+    {hasMore && <Pagination nextText="See all posts" nextUrl="/archive/" />}
+  </main>
+</BaseLayout>

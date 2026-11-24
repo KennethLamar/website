@@ -1,0 +1,20 @@
+---
+import { getCollection, render } from 'astro:content';
+import PostImage from '@components/PostImage.astro';
+import PostLayout from '../../layouts/PostLayout.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts');
+  return posts.map((post) => ({
+    params: { id: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+
+<PostLayout post={post}>
+  <Content components={{ img: PostImage }} />
+</PostLayout>

@@ -1,0 +1,264 @@
+/* ==========================================================================
+   Design tokens & theme custom properties
+   ========================================================================== */
+
+:root {
+  /* Palette */
+  --color-primary: #173854;
+  --color-primary-shade: #102538;
+  --color-primary-glare: #22547c;
+  --color-highlight: #fedb8b;
+  --color-light: #ffffff;
+  --color-mid: #cccccc;
+  --color-dark: #333333;
+  --color-slate: #404040;
+
+  /* Type & spacing scale (Major Third) */
+  --size-300: 0.8rem;
+  --size-base: 1rem;
+  --size-500: 1.25rem;
+  --size-600: 1.56rem;
+  --size-700: 1.95rem;
+  --size-800: 2.44rem;
+  --size-900: 3.05rem;
+  --size-max: 4rem;
+
+  /* Fonts */
+  --font-base: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+  --font-serif: serif;
+
+  /* Layout metrics */
+  --wrap-max-width: 58rem;
+  --wrap-inner-max-width: 52rem;
+
+  /* Light theme aliases */
+  color-scheme: light;
+  --color-bg: var(--color-light);
+  --color-bg-glare: var(--color-light);
+  --color-text: var(--color-dark);
+  --color-text-glare: var(--color-dark);
+  --color-selection-text: var(--color-light);
+  --color-selection-bg: var(--color-dark);
+  --color-stroke: var(--color-mid);
+  --color-action-bg: var(--color-primary);
+  --color-action-text: var(--color-light);
+  --color-theme-primary: var(--color-primary);
+  --color-theme-primary-glare: var(--color-primary-glare);
+  --color-theme-highlight: var(--color-highlight);
+  --color-theme-highlight-block: var(--color-highlight);
+  --color-katex-error: #b91c1c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --color-bg: var(--color-dark);
+    --color-bg-glare: var(--color-slate);
+    --color-text: var(--color-light);
+    --color-selection-text: var(--color-dark);
+    --color-selection-bg: var(--color-light);
+    --color-stroke: var(--color-slate);
+    --color-theme-primary: #8bb8df;
+    --color-theme-primary-glare: #b3d2ea;
+    --color-action-bg: var(--color-theme-primary-glare);
+    --color-action-text: var(--color-dark);
+    --color-theme-highlight: var(--color-highlight);
+    --color-theme-highlight-block: var(--color-slate);
+    --color-theme-feature-text: var(--color-highlight);
+    --color-katex-error: #ff8080;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: var(--color-dark);
+  --color-bg-glare: var(--color-slate);
+  --color-text: var(--color-light);
+  --color-selection-text: var(--color-dark);
+  --color-selection-bg: var(--color-light);
+  --color-stroke: var(--color-slate);
+  --color-theme-primary: #8bb8df;
+  --color-theme-primary-glare: #b3d2ea;
+  --color-action-bg: var(--color-theme-primary-glare);
+  --color-action-text: var(--color-dark);
+  --color-theme-highlight: var(--color-highlight);
+  --color-theme-highlight-block: var(--color-slate);
+  --color-theme-feature-text: var(--color-highlight);
+  --color-katex-error: #ff8080;
+}
+
+/* ==========================================================================
+   Reset & base elements
+   ========================================================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+body,
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+li,
+dd,
+figure,
+figcaption,
+dl,
+dt {
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  scroll-behavior: smooth;
+  font-family: var(--font-base);
+  font-size: var(--size-base);
+  line-height: 1.56;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+}
+
+main {
+  flex: 1 0 auto;
+  overflow: hidden;
+}
+
+main:focus {
+  outline: none;
+}
+
+ul[class],
+ol[class] {
+  list-style: none;
+}
+
+a:not([class]) {
+  text-decoration: underline;
+  text-decoration-skip-ink: auto;
+  cursor: pointer;
+}
+
+hr {
+  display: block;
+  height: 1px;
+  max-width: 500px;
+  background: var(--color-stroke);
+  border: none;
+  margin: var(--size-900) auto;
+}
+
+img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+:focus {
+  outline: 1px solid var(--color-theme-primary-glare);
+  outline-offset: 0.25rem;
+}
+
+::selection {
+  color: var(--color-selection-text);
+  background-color: var(--color-selection-bg);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+}
+
+h1 {
+  font-size: var(--size-700);
+}
+
+h2 {
+  font-size: var(--size-600);
+}
+
+h3 {
+  font-size: var(--size-500);
+}
+
+@media (min-width: 48rem) {
+  h1 {
+    font-size: var(--size-900);
+  }
+
+  h2 {
+    font-size: var(--size-800);
+  }
+
+  h3 {
+    font-size: var(--size-700);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   Shared layout primitives
+   ========================================================================== */
+
+.wrapper {
+  max-width: var(--wrap-max-width);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--size-500);
+  padding-right: var(--size-500);
+}
+
+.inner-wrapper {
+  max-width: var(--wrap-inner-max-width);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--size-500);
+  padding-right: var(--size-500);
+}
+
+.sf-flow {
+  --flow-space: 1em;
+}
+
+.sf-flow > * + * {
+  margin-top: 1em;
+  margin-top: var(--flow-space);
+}
+
+.visually-hidden {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: auto;
+  margin: 0;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  width: 1px;
+  white-space: nowrap;
+}

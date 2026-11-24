@@ -1,0 +1,59 @@
+---
+import type { ImageMetadata } from 'astro';
+import MetaInfo from '../components/MetaInfo.astro';
+import SiteFoot from '../components/SiteFoot.astro';
+import SiteHead from '../components/SiteHead.astro';
+import site from '../data/site.json';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  metaTitle?: string;
+  metaDesc?: string;
+  socialImage?: ImageMetadata | string;
+  ogType?: 'website' | 'article';
+}
+
+const { title, metaTitle, metaDesc, socialImage, ogType } = Astro.props;
+const feedUrl = new URL('/feed.xml', Astro.site ?? site.url).href;
+---
+
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={site.title}
+      href={feedUrl}
+    />
+    <link rel="icon" href={`${site.faviconPath}.png`} type="image/png" />
+    <link rel="icon" href={`${site.faviconPath}.webp`} type="image/webp" />
+    <link rel="icon" href={`${site.faviconPath}.svg`} type="image/svg+xml" />
+    <MetaInfo
+      title={title}
+      metaTitle={metaTitle}
+      metaDesc={metaDesc}
+      socialImage={socialImage}
+      ogType={ogType}
+    />
+    <script is:inline>
+      document.documentElement.classList.remove('no-js');
+      try {
+        const savedTheme = localStorage.getItem('user-color-scheme');
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        }
+      } catch (e) {}
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <SiteHead />
+    <slot />
+    <SiteFoot />
+    <slot name="foot" />
+  </body>
+</html>

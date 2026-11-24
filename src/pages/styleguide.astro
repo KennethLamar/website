@@ -1,0 +1,160 @@
+---
+import Intro from '../components/Intro.astro';
+import tokens from '../data/tokens.json';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/post.css';
+
+const colors = Object.entries(tokens.colors).map(([key, value]) => ({ key, value }));
+const sizes = Object.entries(tokens['size-scale']).map(([key, value]) => ({
+  key,
+  value,
+}));
+---
+
+<BaseLayout
+  title="Styleguide"
+  metaDesc="A preview of all standard website styles and design tokens."
+>
+  <main id="main-content" tabindex="-1">
+    <Intro heading="Styleguide" />
+    <article class="inner-wrapper post">
+      <section class="post__body sf-flow">
+        <h2>Colours</h2>
+        <p class="visually-hidden">
+          Colour swatches with various values that you can copy.
+        </p>
+        <ul class="swatches">
+          {
+            colors.map((color) => (
+              <li class="sf-flow">
+                <div class="color" style={`background: ${color.value}`} />
+                <h3 class="swatch-title">{color.key}</h3>
+                <dl class="props">
+                  <dt>Value</dt>
+                  <dd>
+                    <code>{color.value}</code>
+                  </dd>
+                  <dt>Custom Property</dt>
+                  <dd>
+                    <code>var(--color-{color.key})</code>
+                  </dd>
+                </dl>
+              </li>
+            ))
+          }
+        </ul>
+        <h2>Fonts</h2>
+        <h3>Base — System stack</h3>
+        <p class="sf-flow">
+          <span aria-hidden="true" role="presentation" class="font-sample font-sample--base">
+            The quick brown fox jumps over the lazy fox
+          </span>
+          <code>var(--font-base)</code>
+        </p>
+        <h3>Serif</h3>
+        <p class="sf-flow">
+          <span aria-hidden="true" role="presentation" class="font-sample font-sample--serif">
+            The quick brown fox jumps over the lazy fox
+          </span>
+          <code>var(--font-serif)</code>
+        </p>
+        <h2>Type &amp; spacing scale</h2>
+        {
+          sizes.map((size) => (
+            <p style={`font-size: var(--size-${size.key}); --flow-space: 1.5rem`}>
+              {size.value} - <code>var(--size-{size.key})</code>
+            </p>
+          ))
+        }
+        <h2>Spacing demos</h2>
+        <h3>Margin</h3>
+        <div>
+          {
+            sizes.map((size) => (
+              <div class="demo-box" style={`margin-top: var(--size-${size.key})`}>
+                <code>margin-top: var(--size-{size.key})</code>
+              </div>
+            ))
+          }
+        </div>
+        <h3>Padding</h3>
+        {
+          sizes.map((size) => (
+            <div class="demo-box" style={`padding: var(--size-${size.key})`}>
+              <code>padding: var(--size-{size.key})</code>
+            </div>
+          ))
+        }
+      </section>
+    </article>
+  </main>
+</BaseLayout>
+
+<style>
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+    gap: 2.5rem 2rem;
+    margin-left: 0;
+  }
+
+  .swatches > * {
+    margin-top: 0 !important;
+  }
+
+  .swatch-title {
+    font-family: var(--font-base);
+    font-size: var(--size-500);
+  }
+
+  .props dt {
+    font-weight: 600;
+  }
+
+  .props dd + dt {
+    margin-top: 0.5rem;
+    display: block;
+  }
+
+  .color {
+    border: 1px solid var(--color-mid);
+    padding-top: var(--size-900);
+    padding-bottom: var(--size-900);
+  }
+
+  .font-sample {
+    display: block;
+    font-size: var(--size-600);
+    line-height: 1.2;
+  }
+
+  @media (min-width: 48rem) {
+    .font-sample {
+      font-size: var(--size-800);
+    }
+  }
+
+  .font-sample--base {
+    font-family: var(--font-base);
+  }
+
+  .font-sample--serif {
+    font-family: var(--font-serif);
+  }
+
+  .demo-box {
+    background: var(--color-dark);
+    color: var(--color-light);
+    padding: var(--size-base);
+  }
+
+  @media (min-width: 48rem) {
+    .demo-box {
+      width: 50%;
+    }
+  }
+
+  .demo-box code {
+    color: var(--color-light);
+  }
+</style>

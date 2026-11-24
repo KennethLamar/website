@@ -1,0 +1,247 @@
+import katex from 'katex';
+import { defineHastPlugin, defineMdastPlugin, htmlToHast } from 'satteri';
+import type { Element as HastElement, ElementContent as HastElementContent } from 'hast';
+import slugify from 'slugify';
+
+function isDisplaySlice(slice: string | null): boolean {
+  return Boolean(slice && slice.startsWith('$$') && slice.endsWith('$$'));
+}
+
+function shouldKeepLiteralDollar(
+  value: string,
+  startOffset: number | undefined,
+  source: string
+): boolean {
+  if (startOffset !== undefined && startOffset > 0 && /[\w$]/.test(source[startOffset - 1])) {
+    return true;
+  }
+  if (value.includes('\n')) return true;
+  if (!value.trim() || /^\s|\s$/.test(value)) return true;
+  return false;
+}
+
+/**
+ * Guards literal currency `$` spans from entering math mode and normalizes
+ * single-line `$$...$$` display formulas to `math` nodes so `katexHastPlugin`
+ * renders them in display mode.
+ */
+export const katexMdastPlugin = defineMdastPlugin({
+  name: 'katex-math-mdast',
+  options: { position: true },
+  inlineMath(node, ctx) {
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    const rawSlice = start !== undefined && end !== undefined ? ctx.source.slice(start, end) : null;
+    const isDisplay = isDisplaySlice(rawSlice);
+
+    if (isDisplay) {
+      ctx.replaceNode(node, {
+        type: 'math',
+        value: node.value.trim(),
+      });
+      return;
+    }
+
+    if (shouldKeepLiteralDollar(node.value, start, ctx.source)) {
+      ctx.replaceNode(node, {
+        type: 'text',
+        value: rawSlice ?? `$${node.value}$`,
+      });
+    }
+  },
+});
+
+function normalizeHastNamespaces(nodes: HastElementContent[]): HastElementContent[] {
+  for (const node of nodes) {
+    if (node.type !== 'element') continue;
+    if (node.properties && ':xmlns' in node.properties) {
+      const xmlns = node.properties[':xmlns'];
+      if (typeof xmlns === 'string') {
+        node.properties.xmlns = xmlns;
+      }
+      delete node.properties[':xmlns'];
+    }
+    if (node.children?.length) {
+      normalizeHastNamespaces(node.children as HastElementContent[]);
+    }
+  }
+  return nodes;
+}
+
+function renderKatexToHast(tex: string, displayMode: boolean): HastElementContent[] {
+  const html = katex.renderToString(tex, {
+    displayMode,
+    throwOnError: false,
+    errorColor: 'var(--color-katex-error, #b91c1c)',
+  });
+  const root = htmlToHast(html);
+  const rootChildren: HastElementContent[] =
+    'children' in root ? (root.children as HastElementContent[]) : [];
+  const htmlEl = rootChildren.find(
+    (c): c is HastElement => c.type === 'element' && c.tagName === 'html'
+  );
+  const bodyEl = htmlEl?.children.find(
+    (c): c is HastElement => c.type === 'element' && c.tagName === 'body'
+  );
+  const children = (bodyEl?.children ?? rootChildren) as HastElementContent[];
+  return normalizeHastNamespaces(children);
+}
+
+/**
+ * Renders Sätteri's standard `math-display` and `math-inline` HAST nodes with
+ * KaTeX directly into HAST elements. Works cleanly for both Markdown and MDX
+ * without re-parsing HTML as Markdown (preventing GFM autolinks inside MathML).
+ */
+export const katexHastPlugin = defineHastPlugin({
+  name: 'katex-math-hast',
+  element: {
+    filter: ['pre', 'code'],
+    visit(node, ctx) {
+      if (node.tagName === 'pre' && node.children.length === 1) {
+        const child = node.children[0];
+        if (child.type === 'element' && child.tagName === 'code') {
+          const classes = child.properties?.className;
+          if (Array.isArray(classes) && classes.includes('math-display')) {
+            ctx.replaceNode(node, renderKatexToHast(ctx.textContent(child).trim(), true));
+            return;
+          }
+        }
+      }
+
+      if (node.tagName === 'code') {
+        const classes = node.properties?.className;
+        if (!Array.isArray(classes)) return;
+        if (classes.includes('math-inline')) {
+          ctx.replaceNode(node, renderKatexToHast(ctx.textContent(node), false));
+        }
+      }
+    },
+  },
+});
+
+function cloneElement(el: Readonly<HastElement>, omitTitle = false): HastElement {
+  const properties: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(el.properties ?? {})) {
+    if (omitTitle && k === 'title') continue;
+    properties[k] = v;
+  }
+  return {
+    type: 'element',
+    tagName: el.tagName,
+    properties: properties as HastElement['properties'],
+    children: el.children as HastElementContent[],
+  };
+}
+
+function makeHeadingPermalink(id: string): HastElement {
+  return {
+    type: 'element',
+    tagName: 'a',
+    properties: {
+      href: `#${id}`,
+      className: ['heading-permalink'],
+    },
+    children: [
+      {
+        type: 'element',
+        tagName: 'span',
+        properties: { className: ['visually-hidden'] },
+        children: [{ type: 'text', value: ' permalink' }],
+      },
+      {
+        type: 'element',
+        tagName: 'svg',
+        properties: {
+          fill: 'currentColor',
+          'aria-hidden': 'true',
+          focusable: 'false',
+          width: '1em',
+          height: '1em',
+          xmlns: 'http://www.w3.org/2000/svg',
+          viewBox: '0 0 24 24',
+        },
+        children: [
+          {
+            type: 'element',
+            tagName: 'path',
+            properties: {
+              d: 'M9.199 13.599a5.99 5.99 0 0 0 3.949 2.345 5.987 5.987 0 0 0 5.105-1.702l2.995-2.994a5.992 5.992 0 0 0 1.695-4.285 5.976 5.976 0 0 0-1.831-4.211 5.99 5.99 0 0 0-6.431-1.242 6.003 6.003 0 0 0-1.905 1.24l-1.731 1.721a.999.999 0 1 0 1.41 1.418l1.709-1.699a3.985 3.985 0 0 1 2.761-1.123 3.975 3.975 0 0 1 2.799 1.122 3.997 3.997 0 0 1 .111 5.644l-3.005 3.006a3.982 3.982 0 0 1-3.395 1.126 3.987 3.987 0 0 1-2.632-1.563A1 1 0 0 0 9.201 13.6zm5.602-3.198a5.99 5.99 0 0 0-3.949-2.345 5.987 5.987 0 0 0-5.105 1.702l-2.995 2.994a5.992 5.992 0 0 0-1.695 4.285 5.976 5.976 0 0 0 1.831 4.211 5.99 5.99 0 0 0 6.431 1.242 6.003 6.003 0 0 0 1.905-1.24l1.723-1.723a.999.999 0 1 0-1.414-1.414L9.836 19.81a3.985 3.985 0 0 1-2.761 1.123 3.975 3.975 0 0 1-2.799-1.122 3.997 3.997 0 0 1-.111-5.644l3.005-3.006a3.982 3.982 0 0 1 3.395-1.126 3.987 3.987 0 0 1 2.632 1.563 1 1 0 0 0 1.602-1.198z',
+            },
+            children: [],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export const postEnhancementsHastPlugin = defineHastPlugin({
+  name: 'post-enhancements',
+  element: {
+    filter: ['h2', 'h3', 'p', 'iframe'],
+    visit(node, ctx) {
+      if (node.tagName === 'h2' || node.tagName === 'h3') {
+        const headingText = ctx.textContent(node);
+        const id = `heading-${slugify(headingText.toLowerCase())}`;
+        ctx.setProperty(node, 'id', id);
+        ctx.appendChild(node, makeHeadingPermalink(id));
+        return;
+      }
+
+      if (node.tagName === 'p') {
+        const hasImg = node.children.some(
+          (child) => child.type === 'element' && child.tagName === 'img'
+        );
+        if (!hasImg) return;
+
+        // Split paragraphs containing images into block-level <figure>/<a> nodes
+        // alongside <p> runs for any surrounding inline content, while keeping
+        // each <img> as a real HAST element so Astro optimizes it.
+        const blocks: HastElement[] = [];
+        let inlineBuf: HastElementContent[] = [];
+
+        const flushInline = () => {
+          const meaningful = inlineBuf.some(
+            (c) => c.type !== 'text' || c.value.trim().length > 0
+          );
+          if (meaningful) {
+            blocks.push({
+              type: 'element',
+              tagName: 'p',
+              properties: { ...(node.properties ?? {}) },
+              children: inlineBuf,
+            });
+          }
+          inlineBuf = [];
+        };
+
+        for (const child of node.children) {
+          if (child.type === 'element' && child.tagName === 'img') {
+            flushInline();
+            blocks.push(cloneElement(child));
+          } else {
+            inlineBuf.push(child as HastElementContent);
+          }
+        }
+        flushInline();
+
+        if (blocks.length > 0) {
+          ctx.replaceNode(node, blocks);
+        }
+        return;
+      }
+
+      if (node.tagName === 'iframe') {
+        if (node.properties?.allowfullscreen === undefined && node.properties?.allowFullScreen === undefined) {
+          return;
+        }
+        ctx.wrapNode(node, {
+          type: 'element',
+          tagName: 'div',
+          properties: { className: ['video-player'] },
+          children: [],
+        });
+      }
+    },
+  },
+});

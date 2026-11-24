@@ -1,0 +1,52 @@
+import type { APIRoute } from 'astro';
+import site from '../data/site.json';
+import { getAllLiveTags, getLivePosts, tagSlug } from '../lib/posts';
+
+interface SitemapEntry {
+  loc: string;
+  lastmod?: string;
+}
+
+export const GET: APIRoute = async ({ site: astroSite }) => {
+  const baseUrl = (astroSite ? astroSite.href : site.url).replace(/\/+$/, '');
+  const posts = await getLivePosts();
+  const tags = getAllLiveTags(posts);
+
+  const urls: SitemapEntry[] = [
+    { loc: `${baseUrl}/` },
+    { loc: `${baseUrl}/archive/` },
+    { loc: `${baseUrl}/photos/` },
+    { loc: `${baseUrl}/tags/` },
+    { loc: `${baseUrl}/styleguide/` },
+    { loc: `${baseUrl}/secret/` },
+    { loc: `${baseUrl}/amish/` },
+    { loc: `${baseUrl}/ai/sms-blue-coin-tracker/` },
+    ...tags.map((tag) => ({
+      loc: `${baseUrl}/tags/${tagSlug(tag)}/`,
+    })),
+    ...posts.map((post) => ({
+      loc: `${baseUrl}/posts/${post.id}/`,
+      lastmod: post.data.date.toISOString(),
+    })),
+  ];
+
+  const body = urls
+    .map((entry) =>
+      entry.lastmod
+        ? `  <url>\n    <loc>${entry.loc}</loc>\n    <lastmod>${entry.lastmod}</lastmod>\n  </url>`
+        : `  <url>\n    <loc>${entry.loc}</loc>\n  </url>`
+    )
+    .join('\n');
+
+  const xml =
+    `<?xml version="1.0" encoding="utf-8"?>\n` +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    `${body}\n` +
+    `</urlset>\n`;
+
+  return new Response(xml, {
+    headers: {
+      'Content-Type': 'application/xml; charset=utf-8',
+    },
+  });
+};

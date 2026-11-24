@@ -1,0 +1,31 @@
+---
+import type { ImageMetadata } from 'astro';
+import Intro from '../components/Intro.astro';
+import '../styles/post.css';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title: string;
+  metaTitle?: string;
+  metaDesc?: string;
+  socialImage?: ImageMetadata | string;
+}
+
+const { title, metaTitle, metaDesc, socialImage } = Astro.props;
+---
+
+<BaseLayout
+  title={title}
+  metaTitle={metaTitle}
+  metaDesc={metaDesc}
+  socialImage={socialImage}
+>
+  <main id="main-content" tabindex="-1">
+    <article class="post h-entry">
+      <Intro heading={title} />
+      <div class="post__body inner-wrapper sf-flow e-content">
+        <slot />
+      </div>
+    </article>
+  </main>
+</BaseLayout>

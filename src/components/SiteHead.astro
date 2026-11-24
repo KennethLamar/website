@@ -1,0 +1,72 @@
+---
+import site from '../data/site.json';
+import Nav from './Nav.astro';
+---
+
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header role="banner" class="site-head">
+  <div class="wrapper">
+    <div class="site-head__inner">
+      <a href="/" class="site-head__site-name">
+        <span class="visually-hidden">{site.name} - Home</span>
+        <span class="site-head__brand" aria-hidden="true">{site.name}</span>
+      </a>
+      <Nav ariaLabel="navigation" />
+    </div>
+  </div>
+</header>
+
+<style>
+  .skip-link:not(:focus) {
+    border: 0;
+    clip: rect(0 0 0 0);
+    height: auto;
+    margin: 0;
+    overflow: hidden;
+    padding: 0;
+    position: absolute;
+    width: 1px;
+    white-space: nowrap;
+  }
+
+  .skip-link:focus {
+    display: inline-block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: var(--size-300) var(--size-500) var(--size-base) var(--size-500);
+    background-color: var(--color-action-bg);
+    color: var(--color-action-text);
+    line-height: 1;
+    text-decoration: none;
+    font-weight: 700;
+  }
+
+  .site-head {
+    padding-top: var(--size-700);
+    padding-bottom: var(--size-700);
+  }
+
+  .site-head__inner {
+    display: block;
+  }
+
+  @media (min-width: 48rem) {
+    .site-head__inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  }
+
+  .site-head__site-name {
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--color-text);
+    line-height: 1.2;
+  }
+
+  .site-head__brand {
+    font-size: var(--size-600);
+  }
+</style>

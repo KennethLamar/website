@@ -1,0 +1,9 @@
+---
+import katexCss from 'virtual:katex-css.css?inline';
+import mainRegularUrl from 'katex/dist/fonts/KaTeX_Main-Regular.woff2?url';
+import mathItalicUrl from 'katex/dist/fonts/KaTeX_Math-Italic.woff2?url';
+---
+
+<link rel="preload" as="font" href={mainRegularUrl} type="font/woff2" crossorigin />
+<link rel="preload" as="font" href={mathItalicUrl} type="font/woff2" crossorigin />
+<style is:inline set:html={katexCss}></style>

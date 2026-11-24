@@ -1,0 +1,70 @@
+---
+import Intro from '../../components/Intro.astro';
+import Pagination from '../../components/Pagination.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAllLiveTags, getLivePosts, tagSlug } from '../../lib/posts';
+
+const livePosts = await getLivePosts();
+const tags = getAllLiveTags(livePosts);
+---
+
+<BaseLayout
+  title="Tag list"
+  metaDesc="A comprehensive list of all blog post tags."
+>
+  <main id="main-content" tabindex="-1">
+    <Intro heading="All tags" />
+    {
+      tags.length > 0 && (
+        <section class="tag-list">
+          <div class="inner-wrapper sf-flow">
+            <ol class="tag-list__items sf-flow" reversed>
+              {tags.map((tag) => (
+                <li class="tag-list__item">
+                  <h2 class="tag-list__title">
+                    <a href={`/tags/${tagSlug(tag)}/`} class="tag-list__link" rel="bookmark">
+                      {tag}
+                    </a>
+                  </h2>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )
+    }
+    <Pagination nextText="Go home" nextUrl="/" />
+  </main>
+</BaseLayout>
+
+<style>
+  .tag-list {
+    padding-top: var(--size-700);
+    margin-bottom: var(--size-900);
+  }
+
+  .tag-list__items {
+    padding-top: var(--size-300);
+  }
+
+  .tag-list__item {
+    --flow-space: var(--size-700);
+  }
+
+  .tag-list__title {
+    font-family: var(--font-base);
+    line-height: 1.2;
+    font-size: var(--size-600);
+    font-weight: 600;
+  }
+
+  .tag-list__link,
+  .tag-list__link:visited {
+    color: var(--color-theme-primary);
+    text-decoration: none;
+  }
+
+  .tag-list__link:hover {
+    text-decoration: underline;
+  }
+</style>

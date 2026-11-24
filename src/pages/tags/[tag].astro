@@ -1,0 +1,33 @@
+---
+import Intro from '../../components/Intro.astro';
+import Pagination from '../../components/Pagination.astro';
+import PostList from '../../components/PostList.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAllLiveTags, getLivePosts, tagSlug } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const livePosts = await getLivePosts();
+  const tags = getAllLiveTags(livePosts);
+
+  return tags.map((tag) => ({
+    params: { tag: tagSlug(tag) },
+    props: {
+      tag,
+      posts: livePosts.filter((post) => post.data.tags.includes(tag)),
+    },
+  }));
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout
+  title={`Tag Archive - ${tag}`}
+  metaDesc={`All posts associated with the ${tag} tag.`}
+>
+  <main id="main-content" tabindex="-1">
+    <Intro heading={`Posts filed under “${tag}”`} />
+    <PostList heading="Posts" posts={posts} />
+    <Pagination nextText="See all tags" nextUrl="/tags/" />
+  </main>
+</BaseLayout>

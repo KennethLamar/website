@@ -1,0 +1,64 @@
+---
+interface Props {
+  heading: string;
+}
+
+const { heading } = Astro.props;
+const isHome = Astro.url.pathname === '/';
+const hasSummary = Astro.slots.has('default');
+---
+
+<header class="intro">
+  <div class="inner-wrapper sf-flow">
+    <h1 class:list={['intro__heading', 'p-name', { 'intro__heading--compact': isHome }]}>
+      {heading}
+    </h1>
+    {
+      hasSummary && (
+        <div class="intro__summary sf-flow">
+          <slot />
+        </div>
+      )
+    }
+  </div>
+</header>
+
+<style>
+  .intro {
+    background: var(--color-theme-highlight-block);
+    padding-top: var(--size-900);
+    padding-bottom: var(--size-max);
+  }
+
+  .intro__heading {
+    max-width: 40ex;
+    color: var(--color-theme-feature-text);
+    font-size: var(--size-800);
+    line-height: 1.2;
+  }
+
+  @media (min-width: 48rem) {
+    .intro__heading {
+      font-size: var(--size-900);
+    }
+  }
+
+  .intro__heading--compact {
+    max-width: 20ex;
+  }
+
+  .intro__summary {
+    --flow-space: var(--size-500);
+    font-size: var(--size-500);
+    line-height: 1.5;
+    max-width: 60ch;
+  }
+
+  .intro__summary :global(a) {
+    color: currentColor;
+  }
+
+  .intro__summary :global(a:hover) {
+    text-decoration: none;
+  }
+</style>

@@ -1,0 +1,88 @@
+---
+import { formatDate, formatW3Date, type PostEntry } from '../lib/posts';
+
+interface Props {
+  heading: string;
+  posts: PostEntry[];
+}
+
+const { heading, posts } = Astro.props;
+---
+
+{
+  posts.length > 0 && (
+    <section class="post-list">
+      <div class="inner-wrapper sf-flow">
+        <h2 class="post-list__heading">{heading}</h2>
+        <ol class="post-list__items sf-flow" reversed>
+          {posts.map((post) => (
+            <li class="post-list__item">
+              <h3 class="post-list__title">
+                <a href={`/posts/${post.id}/`} class="post-list__link" rel="bookmark">
+                  {post.data.title}
+                </a>
+              </h3>
+              {post.data.metaDesc && <p class="post-list__desc">{post.data.metaDesc}</p>}
+              <p class="post-list__date">
+                <time datetime={formatW3Date(post.data.date)}>
+                  {formatDate(post.data.date)}
+                </time>
+              </p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .post-list {
+    padding-top: var(--size-700);
+    margin-bottom: var(--size-900);
+  }
+
+  .post-list__heading {
+    font-size: var(--size-700);
+  }
+
+  @media (min-width: 48rem) {
+    .post-list__heading {
+      font-size: var(--size-800);
+    }
+  }
+
+  .post-list__items {
+    padding-top: var(--size-300);
+  }
+
+  .post-list__item {
+    --flow-space: var(--size-700);
+  }
+
+  .post-list__title {
+    font-family: var(--font-base);
+    line-height: 1.2;
+    font-size: var(--size-600);
+    font-weight: 600;
+  }
+
+  .post-list__link,
+  .post-list__link:visited {
+    color: var(--color-theme-primary);
+    text-decoration: none;
+  }
+
+  .post-list__link:hover {
+    text-decoration: underline;
+  }
+
+  .post-list__desc {
+    font-weight: 600;
+  }
+
+  .post-list__date {
+    font-size: var(--size-500);
+    font-weight: 600;
+  }
+</style>

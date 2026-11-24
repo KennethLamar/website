@@ -1,0 +1,81 @@
+---
+import ArrowIcon from './ArrowIcon.astro';
+
+interface Props {
+  prevText?: string;
+  prevUrl?: string;
+  nextText?: string;
+  nextUrl?: string;
+}
+
+const { prevText, prevUrl, nextText, nextUrl } = Astro.props;
+---
+
+{
+  (prevUrl || nextUrl) && (
+    <>
+      <hr />
+      <div class="inner-wrapper">
+        <footer class="pagination">
+          <nav class="pagination__nav">
+            {prevUrl && (
+              <a href={prevUrl} class="pagination__link" data-direction="backwards">
+                <span>{prevText || 'Previous'}</span>
+                <ArrowIcon />
+              </a>
+            )}
+            {nextUrl && (
+              <a href={nextUrl} class="pagination__link" data-direction="forwards">
+                <span>{nextText || 'Next'}</span>
+                <ArrowIcon />
+              </a>
+            )}
+          </nav>
+        </footer>
+      </div>
+    </>
+  )
+}
+
+<style>
+  .pagination {
+    flex-wrap: wrap;
+    padding-bottom: var(--size-900);
+  }
+
+  .pagination__nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .pagination__link {
+    display: inline-flex;
+    align-items: center;
+    font-size: var(--size-500);
+    font-weight: 600;
+    line-height: 1.2;
+    padding-bottom: var(--size-300);
+    color: var(--color-theme-primary);
+  }
+
+  .pagination__link:not(:hover) {
+    text-decoration: none;
+  }
+
+  .pagination__link[data-direction='backwards'] {
+    flex-direction: row-reverse;
+  }
+
+  .pagination__link[data-direction='backwards'] :global(svg) {
+    transform: rotate(-180deg);
+  }
+
+  .pagination__link[data-direction='forwards']:only-child {
+    margin-left: auto;
+  }
+
+  .pagination :global(svg) {
+    pointer-events: none;
+  }
+</style>

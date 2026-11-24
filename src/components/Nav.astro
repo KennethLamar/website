@@ -1,0 +1,79 @@
+---
+import navigation from '../data/navigation.json';
+
+interface Props {
+  ariaLabel: string;
+}
+
+const { ariaLabel } = Astro.props;
+const currentPath = Astro.url.pathname;
+---
+
+{
+  navigation.items.length > 0 && (
+    <nav class="nav" aria-label={ariaLabel}>
+      <ul class="nav__list">
+        {navigation.items.map((item) => {
+          const isCurrent = currentPath === item.url;
+          return (
+            <li class="nav__item">
+              <a
+                href={item.url}
+                rel={item.external ? 'external' : undefined}
+                aria-current={isCurrent ? 'page' : undefined}
+              >
+                {item.text}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  )
+}
+
+<style>
+  .nav__list {
+    display: flex;
+    align-items: center;
+    overflow-x: auto;
+    padding: 0.5rem;
+    margin: -0.5rem;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .nav__list::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (min-width: 48rem) {
+    .nav__list {
+      justify-content: flex-end;
+    }
+  }
+
+  .nav__list > * + * {
+    margin-left: var(--size-300);
+  }
+
+  @media (min-width: 48rem) {
+    .nav__list > * + * {
+      margin-left: var(--size-500);
+    }
+  }
+
+  .nav__item {
+    padding: var(--size-300) 0;
+    flex-shrink: 0;
+  }
+
+  .nav__item a {
+    color: currentColor;
+    font-weight: 600;
+  }
+
+  .nav__item a:not(:hover) {
+    text-decoration: none;
+  }
+</style>

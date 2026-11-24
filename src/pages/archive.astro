@@ -1,0 +1,18 @@
+---
+import Intro from '../components/Intro.astro';
+import PostList from '../components/PostList.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getLivePosts } from '../lib/posts';
+
+const posts = await getLivePosts();
+---
+
+<BaseLayout
+  title="Posts Archive"
+  metaDesc="An archive of all previous blog posts."
+>
+  <main id="main-content" tabindex="-1">
+    <Intro heading="Posts Archive" />
+    <PostList heading="All posts" posts={posts} />
+  </main>
+</BaseLayout>

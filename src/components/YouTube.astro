@@ -1,0 +1,36 @@
+---
+import 'lite-youtube-embed/src/lite-yt-embed.css';
+import { posterUrlForVideo } from '../lib/youtube';
+
+interface Props {
+  id: string;
+  start?: number;
+}
+
+const { id, start } = Astro.props;
+const poster = posterUrlForVideo(id);
+const params = start !== undefined ? `start=${start}` : undefined;
+---
+
+<div id={id} class="youtube-embed">
+  <lite-youtube videoid={id} params={params} style="background-image:none">
+    <img class="yt-thumb" src={poster} alt="" loading="lazy" decoding="async" />
+    <div class="lty-playbtn"></div>
+  </lite-youtube>
+</div>
+
+<style>
+  lite-youtube > .yt-thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -1;
+  }
+</style>
+
+<script>
+  import 'lite-youtube-embed';
+</script>
