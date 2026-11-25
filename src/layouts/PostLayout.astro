@@ -7,6 +7,7 @@ import {
   formatDate,
   formatW3Date,
   getAdjacentPosts,
+  getAllLiveTags,
   getLivePosts,
   getReadingTime,
   getSeriesPosts,
@@ -34,6 +35,7 @@ const tocItems = headings
     text: h.text.replace(/\s+permalink$/i, '').trim(),
   }));
 const livePosts = await getLivePosts();
+const liveTagSlugs = new Set(getAllLiveTags(livePosts).map(tagSlug));
 const { newer, older } = getAdjacentPosts(livePosts, post.id);
 const seriesPosts = post.data.series ? getSeriesPosts(livePosts, post.data.series) : [];
 const seriesIndex = seriesPosts.findIndex((p) => p.id === post.id);
@@ -122,11 +124,18 @@ const indexable = isLivePost(post);
               <div class="post__tags">
                 <h2 class="post__tags-heading">Filed under</h2>
                 <ul class="post__tag-list p-category">
-                  {tags.map((tag) => (
-                    <li class="post__tag-item">
-                      <a href={`/tags/${tagSlug(tag)}/`}>{tag}</a>
-                    </li>
-                  ))}
+                  {tags.map((tag) => {
+                    const slug = tagSlug(tag);
+                    return (
+                      <li class="post__tag-item">
+                        {liveTagSlugs.has(slug) ? (
+                          <a href={`/tags/${slug}/`}>{tag}</a>
+                        ) : (
+                          <span class="post__tag-draft">{tag}</span>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             </div>
@@ -221,7 +230,8 @@ const indexable = isLivePost(post);
     flex-shrink: 0;
   }
 
-  .post__tag-item a {
+  .post__tag-item a,
+  .post__tag-draft {
     color: currentColor;
     font-weight: 600;
     background: var(--color-bg);
