@@ -230,3 +230,53 @@ const { newer, older } = getAdjacentPosts(livePosts, post.id);
     font-weight: 700;
   }
 </style>
+
+<script>
+  if (navigator.clipboard?.writeText) {
+    const codeBlocks = document.querySelectorAll<HTMLElement>('.post__body pre > code');
+    if (codeBlocks.length > 0) {
+      const liveRegion = document.createElement('div');
+      liveRegion.className = 'visually-hidden';
+      liveRegion.setAttribute('role', 'status');
+      liveRegion.setAttribute('aria-live', 'polite');
+      document.body.appendChild(liveRegion);
+
+      for (const codeEl of codeBlocks) {
+        const pre = codeEl.parentElement;
+        if (!pre || !pre.parentElement) continue;
+        // Skip diagram/math blocks that aren't plain source code
+        if (codeEl.classList.contains('math-display')) continue;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'code-block-enhanced';
+        pre.parentElement.insertBefore(wrap, pre);
+        wrap.appendChild(pre);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'copy-code-btn';
+        btn.textContent = 'Copy';
+        btn.setAttribute('aria-label', 'Copy code to clipboard');
+
+        let timer: number | undefined;
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(codeEl.textContent ?? '');
+            btn.textContent = 'Copied';
+            liveRegion.textContent = 'Code copied to clipboard';
+            if (timer) window.clearTimeout(timer);
+            timer = window.setTimeout(() => {
+              btn.textContent = 'Copy';
+              liveRegion.textContent = '';
+            }, 2000);
+          } catch {
+            btn.textContent = 'Failed';
+            liveRegion.textContent = 'Failed to copy code';
+          }
+        });
+
+        wrap.appendChild(btn);
+      }
+    }
+  }
+</script>

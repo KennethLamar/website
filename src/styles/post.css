@@ -136,12 +136,46 @@
 .post__body figure,
 .post__body pre > code,
 .post__body .video-player,
-.post__body video {
+.post__body video,
+.post__body .code-block-enhanced {
   width: 100vw;
   max-width: var(--wrap-max-width);
   margin-left: 50%;
   transform: translateX(-50%);
   position: relative;
+}
+
+.post__body .code-block-enhanced {
+  --flow-space: var(--size-max);
+}
+
+.post__body .code-block-enhanced pre > code {
+  width: 100%;
+  max-width: 100%;
+  margin-left: 0;
+  transform: none;
+  padding-right: 4.5rem;
+}
+
+.copy-code-btn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 2;
+  padding: 0.25rem 0.6rem;
+  font-family: var(--font-base);
+  font-size: var(--size-300);
+  font-weight: 700;
+  line-height: 1.2;
+  border: 1px solid var(--color-stroke);
+  background: var(--color-action-bg);
+  color: var(--color-action-text);
+  cursor: pointer;
+}
+
+.copy-code-btn:hover,
+.copy-code-btn:focus-visible {
+  filter: brightness(1.15);
 }
 
 .post__body figure img,
