@@ -53,6 +53,18 @@ export function getAllLiveTags(posts: PostEntry[]): string[] {
   return Array.from(unique).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
 }
 
+export function getAdjacentPosts(
+  livePosts: PostEntry[],
+  currentId: string
+): { newer: PostEntry | null; older: PostEntry | null } {
+  const index = livePosts.findIndex((p) => p.id === currentId);
+  if (index < 0) return { newer: null, older: null };
+  return {
+    newer: index > 0 ? livePosts[index - 1] : null,
+    older: index < livePosts.length - 1 ? livePosts[index + 1] : null,
+  };
+}
+
 export function formatDate(date: Date): string {
   const dayWithSuffix = appendOrdinalSuffix(date.getUTCDate());
   return `${dayWithSuffix} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;

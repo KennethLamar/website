@@ -5,6 +5,8 @@ import KatexStyles from '../components/KatexStyles.astro';
 import {
   formatDate,
   formatW3Date,
+  getAdjacentPosts,
+  getLivePosts,
   getReadingTime,
   postHasMath,
   tagSlug,
@@ -28,6 +30,8 @@ const tocItems = headings
     ...h,
     text: h.text.replace(/\s+permalink$/i, '').trim(),
   }));
+const livePosts = await getLivePosts();
+const { newer, older } = getAdjacentPosts(livePosts, post.id);
 ---
 
 <BaseLayout title={title} metaDesc={metaDesc} socialImage={socialImage} ogType="article">
@@ -78,6 +82,28 @@ const tocItems = headings
               </div>
             </div>
           </footer>
+        )
+      }
+      {
+        (older || newer) && (
+          <nav class="post-nav inner-wrapper" aria-label="Post navigation">
+            <div class="post-nav__item post-nav__item--prev">
+              {older && (
+                <a href={`/posts/${older.id}/`} class="post-nav__link">
+                  <span class="post-nav__label">&larr; Previous post</span>
+                  <span class="post-nav__title">{older.data.title}</span>
+                </a>
+              )}
+            </div>
+            <div class="post-nav__item post-nav__item--next">
+              {newer && (
+                <a href={`/posts/${newer.id}/`} class="post-nav__link">
+                  <span class="post-nav__label">Next post &rarr;</span>
+                  <span class="post-nav__title">{newer.data.title}</span>
+                </a>
+              )}
+            </div>
+          </nav>
         )
       }
     </article>
@@ -155,5 +181,52 @@ const tocItems = headings
 
   .post__tag-item a:not(:hover) {
     text-decoration: none;
+  }
+
+  .post-nav {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--size-500);
+    padding-top: var(--size-700);
+    padding-bottom: var(--size-800);
+  }
+
+  @media (min-width: 48rem) {
+    .post-nav {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .post-nav__item--next {
+    text-align: left;
+  }
+
+  @media (min-width: 48rem) {
+    .post-nav__item--next {
+      text-align: right;
+    }
+  }
+
+  .post-nav__link {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    color: var(--color-theme-primary);
+    text-decoration: none;
+  }
+
+  .post-nav__link:hover .post-nav__title {
+    text-decoration: underline;
+  }
+
+  .post-nav__label {
+    font-size: var(--size-300);
+    color: var(--color-text);
+  }
+
+  .post-nav__title {
+    font-family: var(--font-serif);
+    font-size: var(--size-500);
+    font-weight: 700;
   }
 </style>
