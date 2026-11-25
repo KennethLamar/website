@@ -46,9 +46,10 @@ const svgPngFallback = isSvg
   : null;
 
 const BASE_WIDTHS = [300, 600, 928, 1280, 1856];
+const cappedMaxWidth = isMetadata ? Math.min(src.width, 1856) : 1856;
 const widths =
   isMetadata && !isGif && !isSvg
-    ? [...BASE_WIDTHS.filter((w) => w < src.width), src.width]
+    ? Array.from(new Set([...BASE_WIDTHS.filter((w) => w < src.width), cappedMaxWidth]))
     : [];
 const fallbackFormat = isMetadata && src.format === 'png' ? 'png' : 'jpeg';
 ---
@@ -75,6 +76,7 @@ const fallbackFormat = isMetadata && src.format === 'png' ? 'png' : 'jpeg';
             alt={alt}
             formats={['avif', 'webp']}
             fallbackFormat={fallbackFormat}
+            width={cappedMaxWidth}
             widths={widths}
             sizes="(min-width: 58rem) 928px, calc(100vw - 2rem)"
             layout="none"
