@@ -6,6 +6,7 @@ import {
   calloutsHastPlugin,
   katexHastPlugin,
   katexMdastPlugin,
+  mermaidHastPlugin,
   postEnhancementsHastPlugin,
 } from './src/lib/markdown-plugins.ts';
 import { codeMetaTransformer } from './src/lib/shiki-transformers.ts';
@@ -47,7 +48,12 @@ export default defineConfig({
         smartPunctuation: { quotes: false, dashes: false, ellipses: false },
       },
       mdastPlugins: [katexMdastPlugin],
-      hastPlugins: [katexHastPlugin, calloutsHastPlugin, postEnhancementsHastPlugin],
+      hastPlugins: [
+        katexHastPlugin,
+        mermaidHastPlugin,
+        calloutsHastPlugin,
+        postEnhancementsHastPlugin,
+      ],
     }),
   },
   vite:

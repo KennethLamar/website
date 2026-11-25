@@ -9,7 +9,17 @@ interface Props {
   [key: string]: unknown;
 }
 
-const { src, alt = '', title } = Astro.props;
+const {
+  src,
+  alt = '',
+  title,
+  class: className,
+  width: attrWidth,
+  height: attrHeight,
+  loading,
+  decoding,
+} = Astro.props;
+const isDiagramAsset = typeof src === 'string' && src.startsWith('/assets/images/diagrams/');
 const caption = typeof title === 'string' && title.trim() ? title.trim() : null;
 
 const isMetadata = typeof src === 'object' && src !== null && 'width' in src;
@@ -55,7 +65,19 @@ const fallbackFormat = isMetadata && src.format === 'png' ? 'png' : 'jpeg';
 ---
 
 {
-  caption ? (
+  isDiagramAsset && typeof src === 'string' ? (
+    <img
+      src={src}
+      alt={alt}
+      class={typeof className === 'string' ? className : undefined}
+      width={typeof attrWidth === 'string' || typeof attrWidth === 'number' ? attrWidth : undefined}
+      height={
+        typeof attrHeight === 'string' || typeof attrHeight === 'number' ? attrHeight : undefined
+      }
+      loading={loading === 'eager' ? 'eager' : 'lazy'}
+      decoding={decoding === 'sync' || decoding === 'auto' ? decoding : 'async'}
+    />
+  ) : caption ? (
     <figure>
       <a class="img" href={fullSizeHref} title="Click to view full-size">
         {isSvg && svgPngFallback ? (

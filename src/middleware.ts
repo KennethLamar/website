@@ -12,10 +12,21 @@ function prioritizeFirstArticleImage(html: string): string {
 
   const article = html.slice(articleStart, articleEnd);
   let patchedFirst = false;
+  let promotePairedDiagram = false;
   const updatedArticle = article.replace(/<img\b([^>]*)>/g, (match, attrs: string) => {
-    if (patchedFirst) return match;
+    if (patchedFirst && !promotePairedDiagram) return match;
     if (/\bclass=["'][^"']*\bfav\b[^"']*["']/.test(attrs)) return match;
-    patchedFirst = true;
+
+    const isDiagramImg = /\bclass=["'][^"']*\bdiagram__img\b[^"']*["']/.test(attrs);
+    if (!patchedFirst) {
+      patchedFirst = true;
+      promotePairedDiagram = isDiagramImg;
+    } else if (isDiagramImg) {
+      promotePairedDiagram = false;
+    } else {
+      promotePairedDiagram = false;
+      return match;
+    }
 
     let nextAttrs = /\bloading=["'][^"']*["']/.test(attrs)
       ? attrs.replace(/\bloading=["'][^"']*["']/, 'loading="eager"')

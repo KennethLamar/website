@@ -371,6 +371,24 @@
   z-index: 1;
 }
 
+.post__body figure.diagram a.diagram__light {
+  display: block;
+}
+
+.post__body figure.diagram a.diagram__dark {
+  display: none;
+}
+
+.post__body figure.diagram img {
+  background: #ffffff;
+  background: var(--color-bg-glare);
+  border: 1px solid #cccccc;
+  border-color: var(--color-stroke);
+  margin: 0 auto;
+  width: auto;
+  max-width: 100%;
+}
+
 .post__body figcaption {
   font-size: 0.8em;
   font-style: italic;
@@ -476,6 +494,18 @@
   :root:not([data-theme]) .astro-code .line.diff.remove {
     background-color: rgba(248, 81, 73, 0.22);
   }
+
+  :root:not([data-theme]) .post__body figure.diagram a.diagram__light {
+    display: none;
+  }
+
+  :root:not([data-theme]) .post__body figure.diagram a.diagram__dark {
+    display: block;
+  }
+
+  :root:not([data-theme]) .post__body figure.diagram img {
+    background: #262b33;
+  }
 }
 
 :root[data-theme='dark'] .astro-code {
@@ -497,6 +527,18 @@
 
 :root[data-theme='dark'] .astro-code .line.diff.remove {
   background-color: rgba(248, 81, 73, 0.22);
+}
+
+:root[data-theme='dark'] .post__body figure.diagram a.diagram__light {
+  display: none;
+}
+
+:root[data-theme='dark'] .post__body figure.diagram a.diagram__dark {
+  display: block;
+}
+
+:root[data-theme='dark'] .post__body figure.diagram img {
+  background: #262b33;
 }
 
 @media (forced-colors: active) {
@@ -572,5 +614,17 @@
   .post__body figure img,
   .post__body .video-player {
     box-shadow: none;
+  }
+
+  .post__body figure.diagram a.diagram__light {
+    display: block;
+  }
+
+  .post__body figure.diagram a.diagram__dark {
+    display: none;
+  }
+
+  .post__body figure.diagram img {
+    background: #ffffff;
   }
 }

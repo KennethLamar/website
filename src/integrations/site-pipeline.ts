@@ -74,9 +74,11 @@ function syncDir(fromDir: string, toDir: string, allowedFiles?: Set<string>): vo
 function collectReferencedCacheAssets(distDir: string): {
   yt: Set<string>;
   previews: Set<string>;
+  diagrams: Set<string>;
 } {
   const yt = new Set<string>();
   const previews = new Set<string>();
+  const diagrams = new Set<string>();
   const walk = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
@@ -90,11 +92,14 @@ function collectReferencedCacheAssets(distDir: string): {
         for (const m of text.matchAll(/\/assets\/images\/previews\/([^\s"'<>]+)/g)) {
           previews.add(m[1]);
         }
+        for (const m of text.matchAll(/\/assets\/images\/diagrams\/([^\s"'<>]+)/g)) {
+          diagrams.add(m[1]);
+        }
       }
     }
   };
   walk(distDir);
-  return { yt, previews };
+  return { yt, previews, diagrams };
 }
 
 const MAX_CF_PAGES_FILE_BYTES = 25 * 1024 * 1024;
@@ -304,6 +309,7 @@ export default function sitePipeline(): AstroIntegration {
           const mounts: Array<[string, string]> = [
             ['/assets/images/yt/', path.join(rootDir, '.cache', 'yt')],
             ['/assets/images/previews/', path.join(rootDir, '.cache', 'previews')],
+            ['/assets/images/diagrams/', path.join(rootDir, '.cache', 'diagrams')],
           ];
 
           for (const [prefix, baseDir] of mounts) {
@@ -356,6 +362,11 @@ export default function sitePipeline(): AstroIntegration {
           path.join(rootDir, '.cache', 'previews'),
           path.join(distDir, 'assets', 'images', 'previews'),
           refs.previews
+        );
+        syncDir(
+          path.join(rootDir, '.cache', 'diagrams'),
+          path.join(distDir, 'assets', 'images', 'diagrams'),
+          refs.diagrams
         );
 
         const trackerIndex = path.join(distDir, 'ai', 'sms-blue-coin-tracker', 'index.html');

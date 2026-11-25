@@ -1,6 +1,11 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { renderMermaidSVG } from 'beautiful-mermaid';
 import katex from 'katex';
 import { defineHastPlugin, defineMdastPlugin, htmlToHast } from 'satteri';
 import type { Element as HastElement, ElementContent as HastElementContent } from 'hast';
+import sharp from 'sharp';
 import slugify from 'slugify';
 
 function isDisplaySlice(slice: string | null): boolean {
@@ -327,6 +332,150 @@ export const calloutsHastPlugin = defineHastPlugin({
           },
           ...bodyChildren,
         ],
+      });
+    },
+  },
+});
+
+const DIAGRAMS_CACHE_DIR = path.resolve(process.cwd(), '.cache', 'diagrams');
+
+/**
+ * Renders fenced ```mermaid blocks at build time using `beautiful-mermaid` into
+ * cached static `.svg` files paired with raster `.png` fallbacks via `<picture>`,
+ * matching the site's zero-JS SVG-first architecture.
+ */
+export const mermaidHastPlugin = defineHastPlugin({
+  name: 'mermaid-diagrams',
+  element: {
+    filter: ['pre'],
+    async visit(node, ctx) {
+      const codeChild = node.children.find(
+        (c): c is HastElement => c.type === 'element' && c.tagName === 'code'
+      );
+      if (!codeChild) return;
+
+      const classes = codeChild.properties?.className;
+      const lang =
+        (codeChild.data as { lang?: string } | undefined)?.lang ??
+        (Array.isArray(classes)
+          ? classes.find((c) => typeof c === 'string' && c.startsWith('language-'))?.slice(9)
+          : undefined);
+      if (lang !== 'mermaid') return;
+
+      const source = ctx.textContent(codeChild).trim();
+      if (!source) return;
+
+      const meta = (codeChild.data as { meta?: string } | undefined)?.meta ?? '';
+      const altMatch = meta.match(/\balt=(?:"([^"]+)"|'([^']+)')/);
+      const captionMatch = meta.match(/\btitle=(?:"([^"]+)"|'([^']+)')/);
+      const alt =
+        altMatch?.[1] ?? altMatch?.[2] ?? captionMatch?.[1] ?? captionMatch?.[2] ?? 'Diagram';
+      const caption = captionMatch?.[1] ?? captionMatch?.[2] ?? null;
+
+      const renderVariant = (theme: { bg: string; fg: string; accent: string }) =>
+        renderMermaidSVG(source, {
+          ...theme,
+          font: 'system-ui, -apple-system, sans-serif',
+        }).replace(/@import\s+url\([^)]+\);\s*/g, '');
+
+      // Strip external font imports so cached SVG works standalone offline & under CSP.
+      const lightSvg = renderVariant({ bg: '#ffffff', fg: '#1f2937', accent: '#173854' });
+      const darkSvg = renderVariant({ bg: '#262b33', fg: '#f3f5f8', accent: '#8bb8df' });
+
+      const dimMatch = lightSvg.match(/\bwidth="([\d.]+)"\s+height="([\d.]+)"/);
+      const width = dimMatch ? Math.round(Number.parseFloat(dimMatch[1])) : undefined;
+      const height = dimMatch ? Math.round(Number.parseFloat(dimMatch[2])) : undefined;
+
+      const hash = crypto
+        .createHash('sha1')
+        .update(`${lightSvg}\0${darkSvg}`)
+        .digest('hex')
+        .slice(0, 16);
+      fs.mkdirSync(DIAGRAMS_CACHE_DIR, { recursive: true });
+
+      const lightSvgFile = `${hash}-light.svg`;
+      const lightPngFile = `${hash}-light.png`;
+      const darkSvgFile = `${hash}-dark.svg`;
+      const darkPngFile = `${hash}-dark.png`;
+
+      const writeAssetPair = async (svgContent: string, svgFile: string, pngFile: string) => {
+        const svgPath = path.join(DIAGRAMS_CACHE_DIR, svgFile);
+        const pngPath = path.join(DIAGRAMS_CACHE_DIR, pngFile);
+        if (!fs.existsSync(svgPath)) {
+          fs.writeFileSync(svgPath, svgContent, 'utf8');
+        }
+        if (!fs.existsSync(pngPath)) {
+          await sharp(Buffer.from(svgContent), { density: 144 }).png().toFile(pngPath);
+        }
+      };
+
+      await Promise.all([
+        writeAssetPair(lightSvg, lightSvgFile, lightPngFile),
+        writeAssetPair(darkSvg, darkSvgFile, darkPngFile),
+      ]);
+
+      const makeDiagramLink = (variant: 'light' | 'dark', svgFile: string, pngFile: string) => ({
+        type: 'element' as const,
+        tagName: 'a',
+        properties: {
+          className: ['img', `diagram__${variant}`],
+          href: `/assets/images/diagrams/${pngFile}`,
+          title: 'Click to view full-size',
+          ...(variant === 'dark' ? { 'aria-label': alt, hidden: true } : {}),
+        },
+        children: [
+          {
+            type: 'element' as const,
+            tagName: 'picture',
+            properties: {},
+            children: [
+              {
+                type: 'element' as const,
+                tagName: 'source',
+                properties: {
+                  srcSet: `/assets/images/diagrams/${svgFile}`,
+                  type: 'image/svg+xml',
+                },
+                children: [],
+              },
+              {
+                type: 'element' as const,
+                tagName: 'img',
+                properties: {
+                  className: ['diagram__img'],
+                  src: `/assets/images/diagrams/${pngFile}`,
+                  alt: variant === 'light' ? alt : '',
+                  ...(width ? { width: String(width) } : {}),
+                  ...(height ? { height: String(height) } : {}),
+                  loading: 'lazy',
+                  decoding: 'async',
+                },
+                children: [],
+              },
+            ],
+          },
+        ],
+      });
+
+      const figureChildren: HastElementContent[] = [
+        makeDiagramLink('light', lightSvgFile, lightPngFile),
+        makeDiagramLink('dark', darkSvgFile, darkPngFile),
+      ];
+
+      if (caption) {
+        figureChildren.push({
+          type: 'element',
+          tagName: 'figcaption',
+          properties: {},
+          children: [{ type: 'text', value: caption }],
+        });
+      }
+
+      ctx.replaceNode(node, {
+        type: 'element',
+        tagName: 'figure',
+        properties: { className: ['diagram'] },
+        children: figureChildren,
       });
     },
   },
