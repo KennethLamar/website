@@ -1,62 +1,12 @@
 ---
-import { getImage, Picture } from 'astro:assets';
-import { getCollection } from 'astro:content';
 import Intro from '@components/Intro.astro';
+import PhotoGrid from '@components/PhotoGrid.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { formatDate } from '../lib/posts';
+import { buildPhotoItems, getSortedPhotos } from '../lib/photos';
 
-const rawPhotos = await getCollection('photos');
-const sortedPhotos = rawPhotos.sort(
-  (a, b) =>
-    b.data.takenAt.getTime() - a.data.takenAt.getTime() ||
-    a.data.title.localeCompare(b.data.title)
-);
-
-function formatExif(d: (typeof sortedPhotos)[number]['data']): string {
-  const parts: string[] = [];
-  if (d.camera) parts.push(d.camera);
-  if (d.lens) parts.push(d.lens);
-  if (d.focalLength) {
-    parts.push(/mm$/i.test(d.focalLength) ? d.focalLength : `${d.focalLength}mm`);
-  }
-  if (d.aperture) {
-    parts.push(/^f\//i.test(d.aperture) ? d.aperture : `f/${d.aperture}`);
-  }
-  if (d.shutterSpeed && !/[∞]|NaN/i.test(d.shutterSpeed)) {
-    parts.push(/s$/i.test(d.shutterSpeed) ? d.shutterSpeed : `${d.shutterSpeed}s`);
-  }
-  if (d.iso) {
-    parts.push(/^iso/i.test(d.iso) ? d.iso : `ISO ${d.iso}`);
-  }
-  return parts.join(' · ');
-}
-
-const photos = await Promise.all(
-  sortedPhotos.map(async (entry, idx) => {
-    const { image, title, takenAt } = entry.data;
-    const fullImage = await getImage({
-      src: image,
-      width: image.width,
-      format: 'jpeg',
-      quality: 90,
-      layout: 'none',
-    });
-    return {
-      id: entry.id,
-      image,
-      title,
-      dateLabel: formatDate(takenAt),
-      exif: formatExif(entry.data),
-      aspectRatio: Number((image.width / image.height).toFixed(4)),
-      originalSrc: fullImage.src,
-      originalWidth: image.width,
-      originalHeight: image.height,
-      eager: idx < 2,
-      priority: idx === 0,
-    };
-  })
-);
-
+const sortedPhotos = await getSortedPhotos();
+const photos = await buildPhotoItems(sortedPhotos);
+const years = Array.from(new Set(photos.map((p) => p.year))).sort((a, b) => b - a);
 const socialImage = sortedPhotos[0]?.data.image;
 ---
 
@@ -68,242 +18,62 @@ const socialImage = sortedPhotos[0]?.data.image;
   <main id="main-content" tabindex="-1">
     <Intro heading="Photography" />
 
-    <section class="gallery-section" aria-label="Photo gallery">
-      <div class="photo-grid" id="photo-gallery">
-        {
-          photos.map((photo) => (
-            <figure class="photo-card" style={`--ar:${photo.aspectRatio};`}>
-              <a
-                class="photo-card__link"
-                href={photo.originalSrc}
-                data-pswp-width={photo.originalWidth}
-                data-pswp-height={photo.originalHeight}
-                data-caption-title={photo.title}
-                data-caption-date={photo.dateLabel}
-                data-caption-exif={photo.exif}
-                aria-label={`${photo.title} — open full size`}
-              >
-                <Picture
-                  src={photo.image}
-                  alt={photo.title}
-                  formats={['avif', 'webp']}
-                  fallbackFormat="jpeg"
-                  width={Math.min(photo.image.width, 800)}
-                  widths={[400, 800]}
-                  sizes="(min-width: 80rem) 460px, (min-width: 48rem) 380px, 95vw"
-                  layout="none"
-                  class="photo-card__img"
-                  pictureAttributes={{ class: 'photo-card__picture' }}
-                  loading={photo.eager ? 'eager' : 'lazy'}
-                  fetchpriority={photo.priority ? 'high' : undefined}
-                  decoding="async"
-                />
-                <figcaption class="photo-card__overlay">
-                  <span class="photo-card__title">{photo.title}</span>
-                  <span class="photo-card__meta">{photo.dateLabel}</span>
-                </figcaption>
-              </a>
-            </figure>
-          ))
-        }
-      </div>
-    </section>
+    {
+      years.length > 1 && (
+        <nav class="photo-filters" aria-label="Jump to year">
+          <span class="photo-filters__label">Year:</span>
+          <ul class="photo-filters__list">
+            {years.map((year) => (
+              <li>
+                <a class="photo-filters__link" href={`#year-${year}`}>
+                  {year}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+
+    <PhotoGrid photos={photos} showYearAnchors />
   </main>
 </BaseLayout>
 
 <style>
-  .gallery-section {
-    width: 100%;
-    padding: var(--size-700) clamp(0.75rem, 2vw, 2rem) var(--size-900);
-  }
-
-  .photo-grid {
-    --row-height: 170px;
+  .photo-filters {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: var(--size-500) clamp(0.75rem, 2vw, 2rem) 0;
   }
 
-  @media (min-width: 48rem) {
-    .photo-grid {
-      --row-height: 250px;
-    }
+  .photo-filters__label {
+    font-size: var(--size-300);
+    font-weight: 700;
+    color: var(--color-text);
   }
 
-  @media (min-width: 80rem) {
-    .photo-grid {
-      --row-height: 290px;
-    }
-  }
-
-  /* Keep the final incomplete row from over-stretching */
-  .photo-grid::after {
-    content: '';
-    flex-grow: 10;
-  }
-
-  .photo-card {
-    position: relative;
-    margin: 0;
-    flex-grow: var(--ar);
-    flex-basis: calc(var(--row-height) * var(--ar));
-    aspect-ratio: var(--ar);
-    max-width: 100%;
-    overflow: hidden;
-    background: var(--color-bg-glare);
-  }
-
-  .photo-card__link {
-    display: block;
-    width: 100%;
-    height: 100%;
-    position: relative;
-    text-decoration: none;
-    color: #ffffff;
-  }
-
-  .photo-card__link :global(.photo-card__picture) {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  .photo-card__link :global(.photo-card__img) {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    display: block;
-    transition: transform 220ms ease;
-  }
-
-  .photo-card__link:hover :global(.photo-card__img),
-  .photo-card__link:focus-visible :global(.photo-card__img) {
-    transform: scale(1.03);
-  }
-
-  .photo-card__overlay {
-    position: absolute;
-    inset: auto 0 0 0;
-    padding: 1.5rem 0.75rem 0.6rem;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
+  .photo-filters__list {
     display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    opacity: 0;
-    transition: opacity 160ms ease;
-    pointer-events: none;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.65rem;
+    list-style: none;
   }
 
-  .photo-card__link:hover .photo-card__overlay,
-  .photo-card__link:focus-visible .photo-card__overlay {
-    opacity: 1;
-  }
-
-  .photo-card__title {
-    font-size: 0.9rem;
+  .photo-filters__link {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--color-stroke);
+    background: var(--color-bg-glare);
+    color: var(--color-theme-primary);
+    font-size: var(--size-300);
     font-weight: 600;
-    line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    text-decoration: none;
   }
 
-  .photo-card__meta {
-    font-size: 0.75rem;
-    opacity: 0.85;
-  }
-
-  :global(.pswp__custom-caption) {
-    background: rgba(16, 16, 16, 0.84);
-    color: #ffffff;
-    font-size: 0.875rem;
-    line-height: 1.45;
-    max-width: 44rem;
-    width: calc(100% - 2rem);
-    padding: 0.65rem 1rem;
-    border-radius: 4px;
-    position: absolute;
-    left: 50%;
-    bottom: 1rem;
-    transform: translateX(-50%);
-    text-align: center;
-    pointer-events: auto;
-  }
-
-  :global(.pswp__custom-caption strong) {
-    display: block;
-    font-size: 1rem;
-    margin-bottom: 0.15rem;
-  }
-
-  :global(.pswp__custom-caption .pswp-cap-meta) {
-    font-size: 0.8rem;
-    opacity: 0.85;
-  }
-
-  @media (forced-colors: active) {
-    .photo-card {
-      border: 1px solid CanvasText;
-    }
-
-    .photo-card__overlay {
-      background: Canvas;
-      color: CanvasText;
-    }
+  .photo-filters__link:hover,
+  .photo-filters__link:focus-visible {
+    text-decoration: underline;
   }
 </style>
-
-<script>
-  import PhotoSwipeLightbox from 'photoswipe/lightbox';
-  import 'photoswipe/style.css';
-
-  const gallery = document.getElementById('photo-gallery');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const lightbox = new PhotoSwipeLightbox({
-    gallery: '#photo-gallery',
-    children: 'a.photo-card__link',
-    pswpModule: () => import('photoswipe'),
-    paddingFn: () => ({ top: 24, bottom: 96, left: 20, right: 20 }),
-    ...(reducedMotion
-      ? { showHideAnimationType: 'none', showAnimationDuration: 0, hideAnimationDuration: 0 }
-      : {}),
-  });
-
-  lightbox.on('uiRegister', () => {
-    lightbox.pswp?.ui?.registerElement({
-      name: 'custom-caption',
-      order: 9,
-      isButton: false,
-      appendTo: 'root',
-      onInit: (el, pswp) => {
-        lightbox.pswp?.on('change', () => {
-          const trigger = pswp.currSlide?.data.element as HTMLElement | undefined;
-          el.textContent = '';
-          if (!trigger) return;
-
-          const title = trigger.dataset.captionTitle || '';
-          const date = trigger.dataset.captionDate || '';
-          const exif = trigger.dataset.captionExif || '';
-
-          if (title) {
-            const strong = document.createElement('strong');
-            strong.textContent = title;
-            el.appendChild(strong);
-          }
-
-          const details = [date, exif].filter(Boolean).join(' — ');
-          if (details) {
-            const div = document.createElement('div');
-            div.className = 'pswp-cap-meta';
-            div.textContent = details;
-            el.appendChild(div);
-          }
-        });
-      },
-    });
-  });
-
-  if (gallery) {
-    lightbox.init();
-  }
-</script>

@@ -1,0 +1,263 @@
+---
+import { Picture } from 'astro:assets';
+import type { PhotoItem } from '../lib/photos';
+
+interface Props {
+  photos: PhotoItem[];
+  showYearAnchors?: boolean;
+}
+
+const { photos, showYearAnchors = false } = Astro.props;
+const seenYears = new Set<number>();
+---
+
+<section class="gallery-section" aria-label="Photo gallery">
+  <div class="photo-grid" id="photo-gallery">
+    {
+      photos.map((photo) => {
+        const yearAnchor =
+          showYearAnchors && !seenYears.has(photo.year) ? `year-${photo.year}` : undefined;
+        seenYears.add(photo.year);
+        return (
+          <figure id={yearAnchor} class="photo-card" style={`--ar:${photo.aspectRatio};`}>
+            <a
+              class="photo-card__link"
+              href={photo.originalSrc}
+              data-pswp-width={photo.originalWidth}
+              data-pswp-height={photo.originalHeight}
+              data-caption-title={photo.title}
+              data-caption-date={photo.dateLabel}
+              data-caption-exif={photo.exif}
+              aria-label={`${photo.title} — open full size`}
+            >
+              <Picture
+                src={photo.image}
+                alt={photo.title}
+                formats={['avif', 'webp']}
+                fallbackFormat="jpeg"
+                width={Math.min(photo.image.width, 800)}
+                widths={[400, 800]}
+                sizes="(min-width: 80rem) 460px, (min-width: 48rem) 380px, 95vw"
+                layout="none"
+                class="photo-card__img"
+                pictureAttributes={{ class: 'photo-card__picture' }}
+                loading={photo.eager ? 'eager' : 'lazy'}
+                fetchpriority={photo.priority ? 'high' : undefined}
+                decoding="async"
+              />
+              <figcaption class="photo-card__overlay">
+                <span class="photo-card__title">{photo.title}</span>
+                <span class="photo-card__meta">{photo.dateLabel}</span>
+              </figcaption>
+            </a>
+          </figure>
+        );
+      })
+    }
+  </div>
+</section>
+
+<style>
+  .gallery-section {
+    width: 100%;
+    padding: var(--size-500) clamp(0.75rem, 2vw, 2rem) var(--size-900);
+  }
+
+  .photo-grid {
+    --row-height: 170px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  @media (min-width: 48rem) {
+    .photo-grid {
+      --row-height: 250px;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .photo-grid {
+      --row-height: 290px;
+    }
+  }
+
+  /* Keep the final incomplete row from over-stretching */
+  .photo-grid::after {
+    content: '';
+    flex-grow: 10;
+  }
+
+  .photo-card {
+    position: relative;
+    margin: 0;
+    flex-grow: var(--ar);
+    flex-basis: calc(var(--row-height) * var(--ar));
+    aspect-ratio: var(--ar);
+    max-width: 100%;
+    overflow: hidden;
+    background: var(--color-bg-glare);
+    scroll-margin-top: var(--size-500);
+  }
+
+  .photo-card__link {
+    display: block;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    text-decoration: none;
+    color: #ffffff;
+  }
+
+  .photo-card__link :global(.photo-card__picture) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .photo-card__link :global(.photo-card__img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    transition: transform 220ms ease;
+  }
+
+  .photo-card__link:hover :global(.photo-card__img),
+  .photo-card__link:focus-visible :global(.photo-card__img) {
+    transform: scale(1.03);
+  }
+
+  .photo-card__overlay {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 1.5rem 0.75rem 0.6rem;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    opacity: 0;
+    transition: opacity 160ms ease;
+    pointer-events: none;
+  }
+
+  .photo-card__link:hover .photo-card__overlay,
+  .photo-card__link:focus-visible .photo-card__overlay {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .photo-card__overlay {
+      opacity: 1;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.84), rgba(0, 0, 0, 0.25) 75%, rgba(0, 0, 0, 0));
+    }
+  }
+
+  .photo-card__title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .photo-card__meta {
+    font-size: 0.75rem;
+    opacity: 0.85;
+  }
+
+  :global(.pswp__custom-caption) {
+    background: rgba(16, 16, 16, 0.84);
+    color: #ffffff;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    max-width: 44rem;
+    width: calc(100% - 2rem);
+    padding: 0.65rem 1rem;
+    border-radius: 4px;
+    position: absolute;
+    left: 50%;
+    bottom: 1rem;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: auto;
+  }
+
+  :global(.pswp__custom-caption strong) {
+    display: block;
+    font-size: 1rem;
+    margin-bottom: 0.15rem;
+  }
+
+  :global(.pswp__custom-caption .pswp-cap-meta) {
+    font-size: 0.8rem;
+    opacity: 0.85;
+  }
+
+  @media (forced-colors: active) {
+    .photo-card {
+      border: 1px solid CanvasText;
+    }
+
+    .photo-card__overlay {
+      background: Canvas;
+      color: CanvasText;
+    }
+  }
+</style>
+
+<script>
+  import PhotoSwipeLightbox from 'photoswipe/lightbox';
+  import 'photoswipe/style.css';
+
+  const gallery = document.getElementById('photo-gallery');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lightbox = new PhotoSwipeLightbox({
+    gallery: '#photo-gallery',
+    children: 'a.photo-card__link',
+    pswpModule: () => import('photoswipe'),
+    paddingFn: () => ({ top: 24, bottom: 96, left: 20, right: 20 }),
+    ...(reducedMotion
+      ? { showHideAnimationType: 'none', showAnimationDuration: 0, hideAnimationDuration: 0 }
+      : {}),
+  });
+
+  lightbox.on('uiRegister', () => {
+    lightbox.pswp?.ui?.registerElement({
+      name: 'custom-caption',
+      order: 9,
+      isButton: false,
+      appendTo: 'root',
+      onInit: (el, pswp) => {
+        lightbox.pswp?.on('change', () => {
+          const trigger = pswp.currSlide?.data.element as HTMLElement | undefined;
+          el.textContent = '';
+          if (!trigger) return;
+
+          const title = trigger.dataset.captionTitle || '';
+          const date = trigger.dataset.captionDate || '';
+          const exif = trigger.dataset.captionExif || '';
+
+          if (title) {
+            const strong = document.createElement('strong');
+            strong.textContent = title;
+            el.appendChild(strong);
+          }
+
+          const details = [date, exif].filter(Boolean).join(' — ');
+          if (details) {
+            const div = document.createElement('div');
+            div.className = 'pswp-cap-meta';
+            div.textContent = details;
+            el.appendChild(div);
+          }
+        });
+      },
+    });
+  });
+
+  if (gallery) {
+    lightbox.init();
+  }
+</script>
