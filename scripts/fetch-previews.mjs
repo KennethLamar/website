@@ -2,46 +2,15 @@
  * Link preview fetcher
  *
  * Collects URLs used with <LinkPreview url="..." /> in src/content/posts/*.{md,mdx},
- * fetches each page, extracts metadata with metascraper, and writes
- * .cache/link-previews.json (gitignored; refetched on a fresh clone).
+ * fetches each page, extracts HTML/OpenGraph/JSON-LD metadata without external
+ * scraper dependencies, and writes .cache/link-previews.json (gitignored; refilled
+ * automatically on build).
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import createMetascraper from 'metascraper';
-import metascraperAmazon from 'metascraper-amazon';
-import metascraperAuthor from 'metascraper-author';
-import metascraperClearbit from 'metascraper-clearbit';
-import metascraperDate from 'metascraper-date';
-import metascraperDescription from 'metascraper-description';
-import metascraperImage from 'metascraper-image';
-import metascraperLogo from 'metascraper-logo';
-import metascraperLogoFavicon from 'metascraper-logo-favicon';
-import metascraperPublisher from 'metascraper-publisher';
-import metascraperSoundcloud from 'metascraper-soundcloud';
-import metascraperSpotify from 'metascraper-spotify';
-import metascraperTitle from 'metascraper-title';
-import metascraperUrl from 'metascraper-url';
-import metascraperYoutube from 'metascraper-youtube';
 import sharp from 'sharp';
-
-const metascraper = createMetascraper([
-  metascraperYoutube(),
-  metascraperAmazon(),
-  metascraperSpotify(),
-  metascraperSoundcloud(),
-  metascraperTitle(),
-  metascraperUrl(),
-  metascraperAuthor(),
-  metascraperDate(),
-  metascraperDescription(),
-  metascraperImage(),
-  metascraperLogo(),
-  metascraperLogoFavicon(),
-  metascraperPublisher(),
-  metascraperClearbit(),
-]);
 
 const root = path.resolve(import.meta.dirname, '..');
 const postsDir = path.join(root, 'src', 'content', 'posts');
@@ -60,6 +29,171 @@ const EXT_BY_TYPE = {
   'image/x-icon': '.ico',
   'image/vnd.microsoft.icon': '.ico',
 };
+
+const NAMED_ENTITIES = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  reg: '®',
+  copy: '©',
+  trade: '™',
+  mdash: '—',
+  ndash: '–',
+  hellip: '…',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+};
+
+function decodeHtmlEntities(str) {
+  if (!str || !str.includes('&')) return str;
+  return str.replace(/&(#x[\da-fA-F]+|#\d+|[a-zA-Z]+);/g, (m, entity) => {
+    if (entity.startsWith('#x') || entity.startsWith('#X')) {
+      const code = Number.parseInt(entity.slice(2), 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : m;
+    }
+    if (entity.startsWith('#')) {
+      const code = Number.parseInt(entity.slice(1), 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : m;
+    }
+    return NAMED_ENTITIES[entity] ?? m;
+  });
+}
+
+function parseAttributes(tag) {
+  const attrs = {};
+  const attrRe = /([a-zA-Z_:@-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  for (const m of tag.matchAll(attrRe)) {
+    const key = m[1].toLowerCase();
+    const val = m[2] ?? m[3] ?? m[4] ?? '';
+    attrs[key] = decodeHtmlEntities(val).trim();
+  }
+  return attrs;
+}
+
+function resolveHttpUrl(raw, baseUrl) {
+  if (!raw) return '';
+  try {
+    const resolved = new URL(raw, baseUrl);
+    if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
+      return resolved.href;
+    }
+  } catch {
+    // Ignore malformed URLs
+  }
+  return '';
+}
+
+function parseJsonLd(html) {
+  const result = { title: '', description: '', image: '', author: '', publisher: '' };
+  const scriptRe = /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  const pickAuthorName = (val) => {
+    if (!val) return '';
+    if (typeof val === 'string') return val;
+    if (Array.isArray(val)) return pickAuthorName(val[0]);
+    if (typeof val === 'object' && typeof val.name === 'string') return val.name;
+    return '';
+  };
+
+  for (const m of html.matchAll(scriptRe)) {
+    try {
+      const data = JSON.parse(m[1]);
+      const items = Array.isArray(data)
+        ? data
+        : Array.isArray(data['@graph'])
+          ? data['@graph']
+          : [data];
+      for (const item of items) {
+        if (!item || typeof item !== 'object') continue;
+        result.title ||= typeof item.headline === 'string' ? item.headline : typeof item.name === 'string' ? item.name : '';
+        result.description ||= typeof item.description === 'string' ? item.description : '';
+        if (!result.image && item.image) {
+          const img = Array.isArray(item.image) ? item.image[0] : item.image;
+          result.image = typeof img === 'string' ? img : typeof img?.url === 'string' ? img.url : '';
+        }
+        result.author ||= pickAuthorName(item.author);
+        result.publisher ||= pickAuthorName(item.publisher);
+      }
+    } catch {
+      // Ignore invalid JSON-LD blocks
+    }
+  }
+  return result;
+}
+
+function extractMetadata(html, pageUrl) {
+  const metas = new Map();
+  for (const m of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const attrs = parseAttributes(m[0]);
+    const key = (attrs.property || attrs.name || attrs.itemprop || '').toLowerCase();
+    const content = attrs.content || attrs.value || '';
+    if (key && content && !metas.has(key)) {
+      metas.set(key, content);
+    }
+  }
+
+  const icons = [];
+  for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
+    const attrs = parseAttributes(m[0]);
+    const rel = (attrs.rel || '').toLowerCase().split(/\s+/);
+    const href = resolveHttpUrl(attrs.href, pageUrl);
+    if (!href) continue;
+    if (rel.includes('apple-touch-icon') || rel.includes('apple-touch-icon-precomposed')) {
+      icons.push({ href, score: 3 });
+    } else if (rel.includes('fluid-icon')) {
+      icons.push({ href, score: 2 });
+    } else if (rel.includes('icon') || (rel.includes('shortcut') && rel.includes('icon'))) {
+      const isSvg = href.toLowerCase().endsWith('.svg');
+      const isPng = href.toLowerCase().endsWith('.png');
+      icons.push({ href, score: isSvg ? 2 : isPng ? 1 : 0 });
+    }
+  }
+  icons.sort((a, b) => b.score - a.score);
+
+  const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  const rawHtmlTitle = titleMatch
+    ? decodeHtmlEntities(titleMatch[1].replace(/\s+/g, ' ').trim())
+    : '';
+
+  const ld = parseJsonLd(html);
+
+  const title =
+    metas.get('og:title') ||
+    metas.get('twitter:title') ||
+    ld.title ||
+    rawHtmlTitle ||
+    '';
+  const description =
+    metas.get('og:description') ||
+    metas.get('twitter:description') ||
+    metas.get('description') ||
+    ld.description ||
+    '';
+  const image = resolveHttpUrl(
+    metas.get('og:image:secure_url') ||
+      metas.get('og:image') ||
+      metas.get('twitter:image:src') ||
+      metas.get('twitter:image') ||
+      ld.image,
+    pageUrl
+  );
+  const rawAuthor = metas.get('author') || metas.get('article:author') || ld.author || '';
+  const author = /^https?:\/\//i.test(rawAuthor) ? '' : rawAuthor;
+  const hostname = new URL(pageUrl).hostname.replace(/^www\./, '');
+  const publisher =
+    metas.get('og:site_name') ||
+    metas.get('application-name') ||
+    ld.publisher ||
+    hostname;
+  const logo = icons[0]?.href || resolveHttpUrl('/favicon.ico', pageUrl);
+  const logoFavicon = resolveHttpUrl('/favicon.ico', pageUrl);
+
+  return { title, description, image, logo, logoFavicon, publisher, author };
+}
 
 function walkPostFiles(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -93,18 +227,6 @@ async function fetchHtml(url) {
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return { html: await res.text(), url: res.url };
-}
-
-function pick(meta) {
-  return {
-    title: meta.title || '',
-    description: meta.description || '',
-    image: meta.image || '',
-    logo: meta.logo || '',
-    logoFavicon: meta.logoFavicon || '',
-    publisher: meta.publisher || '',
-    author: meta.author || '',
-  };
 }
 
 async function fetchImage(url) {
@@ -227,8 +349,8 @@ export default async function fetchLinkPreviews({ refresh = true } = {}) {
     }
     try {
       const { html, url: finalUrl } = await fetchHtml(url);
-      const meta = await metascraper({ html, url: finalUrl });
-      existing[url] = pick(meta);
+      const meta = extractMetadata(html, finalUrl);
+      existing[url] = meta;
       console.log(`[previews] ok   ${url} -> ${meta.title || '(no title)'}`);
     } catch (err) {
       console.warn(`[previews] FAIL ${url}: ${err.message}`);
