@@ -1,0 +1,217 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Picture } from 'astro:assets';
+
+interface Props {
+  before: ImageMetadata;
+  after: ImageMetadata;
+  beforeAlt: string;
+  afterAlt: string;
+  beforeLabel?: string;
+  afterLabel?: string;
+  caption?: string;
+}
+
+const {
+  before,
+  after,
+  beforeAlt,
+  afterAlt,
+  beforeLabel = 'Before',
+  afterLabel = 'After',
+  caption,
+} = Astro.props;
+
+const BASE_WIDTHS = [300, 600, 928, 1280, 1856];
+const beforeMax = Math.min(before.width, 1856);
+const afterMax = Math.min(after.width, 1856);
+const beforeWidths = Array.from(
+  new Set([...BASE_WIDTHS.filter((w) => w < before.width), beforeMax])
+);
+const afterWidths = Array.from(new Set([...BASE_WIDTHS.filter((w) => w < after.width), afterMax]));
+const sliderLabel = `Compare ${beforeLabel} and ${afterLabel}`;
+---
+
+<figure class="compare" style="--compare-pos:50%;">
+  <div class="compare__stage">
+    <div class="compare__panel compare__panel--after">
+      <Picture
+        src={after}
+        alt={afterAlt}
+        formats={['avif', 'webp']}
+        fallbackFormat={after.format === 'png' ? 'png' : 'jpeg'}
+        width={afterMax}
+        widths={afterWidths}
+        sizes="(min-width: 58rem) 928px, calc(100vw - 2rem)"
+        layout="none"
+        class="compare__img"
+        loading="lazy"
+        decoding="async"
+      />
+      <span class="compare__badge compare__badge--after">{afterLabel}</span>
+    </div>
+    <div class="compare__panel compare__panel--before">
+      <Picture
+        src={before}
+        alt={beforeAlt}
+        formats={['avif', 'webp']}
+        fallbackFormat={before.format === 'png' ? 'png' : 'jpeg'}
+        width={beforeMax}
+        widths={beforeWidths}
+        sizes="(min-width: 58rem) 928px, calc(100vw - 2rem)"
+        layout="none"
+        class="compare__img"
+        loading="lazy"
+        decoding="async"
+      />
+      <span class="compare__badge compare__badge--before">{beforeLabel}</span>
+    </div>
+    <div class="compare__divider" aria-hidden="true"></div>
+    <input
+      class="compare__range"
+      type="range"
+      min="0"
+      max="100"
+      value="50"
+      aria-label={sliderLabel}
+      hidden
+    />
+  </div>
+  {caption && <figcaption class="compare__caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  .compare__stage {
+    position: relative;
+    display: grid;
+    gap: var(--size-500);
+  }
+
+  .compare__panel {
+    position: relative;
+  }
+
+  .compare__panel :global(.compare__img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .compare__badge {
+    display: inline-block;
+    margin-top: 0.35rem;
+    font-size: var(--size-300);
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  .compare__divider,
+  .compare__range {
+    display: none;
+  }
+
+  .compare.is-enhanced .compare__stage {
+    display: block;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .compare.is-enhanced .compare__panel--before {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 calc(100% - var(--compare-pos, 50%)) 0 0);
+  }
+
+  .compare.is-enhanced .compare__panel--before :global(.compare__img),
+  .compare.is-enhanced .compare__panel--after :global(.compare__img) {
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .compare.is-enhanced .compare__badge {
+    position: absolute;
+    top: 0.75rem;
+    margin-top: 0;
+    padding: 0.2rem 0.55rem;
+    background: rgba(0, 0, 0, 0.78);
+    color: #ffffff;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .compare.is-enhanced .compare__badge--before {
+    left: 0.75rem;
+  }
+
+  .compare.is-enhanced .compare__badge--after {
+    right: 0.75rem;
+  }
+
+  .compare.is-enhanced .compare__divider {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--compare-pos, 50%);
+    width: 2px;
+    background: #ffffff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+    transform: translateX(-50%);
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .compare.is-enhanced .compare__range {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    z-index: 4;
+  }
+
+  @media (forced-colors: active) {
+    .compare.is-enhanced .compare__divider {
+      background: Highlight;
+    }
+
+    .compare.is-enhanced .compare__badge {
+      background: Canvas;
+      color: CanvasText;
+      border: 1px solid CanvasText;
+    }
+  }
+
+  @media print {
+    .compare.is-enhanced .compare__stage {
+      display: grid !important;
+    }
+
+    .compare.is-enhanced .compare__panel--before {
+      position: relative !important;
+      clip-path: none !important;
+    }
+
+    .compare.is-enhanced .compare__divider,
+    .compare.is-enhanced .compare__range {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>('.compare')) {
+    const range = figure.querySelector<HTMLInputElement>('.compare__range');
+    if (!range) continue;
+    range.hidden = false;
+    figure.classList.add('is-enhanced');
+    const update = () => {
+      figure.style.setProperty('--compare-pos', `${range.value}%`);
+    };
+    range.addEventListener('input', update);
+    update();
+  }
+</script>
