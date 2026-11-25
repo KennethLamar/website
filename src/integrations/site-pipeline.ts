@@ -3,6 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import type { AstroIntegration } from 'astro';
+import { transform as transformCss } from 'lightningcss';
+import { minifySync as minifyJs } from 'rolldown/utils';
 import { checkPhotoLocations } from '../../scripts/check-photo-location.mjs';
 import fetchLinkPreviews from '../../scripts/fetch-previews.mjs';
 import fetchYtThumbnails from '../../scripts/fetch-yt-thumbnails.mjs';
@@ -119,6 +121,97 @@ function checkAssetSizeLimit(distDir: string): void {
       .join('\n');
     throw new Error(
       `Cloudflare Pages 25 MiB per-file limit exceeded in dist/:\n${details}`
+    );
+  }
+}
+
+const JS_SCRIPT_TYPES = new Set([
+  '',
+  'text/javascript',
+  'application/javascript',
+  'module',
+]);
+
+function minifyInlineScript(attrs: string, body: string): string {
+  if (!body.trim() || /\bsrc\s*=/i.test(attrs)) return body;
+  const typeMatch = attrs.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+  const scriptType = (typeMatch?.[1] ?? typeMatch?.[2] ?? typeMatch?.[3] ?? '').trim().toLowerCase();
+
+  if (scriptType === 'application/ld+json' || scriptType === 'importmap') {
+    try {
+      return JSON.stringify(JSON.parse(body));
+    } catch {
+      return body;
+    }
+  }
+  if (!JS_SCRIPT_TYPES.has(scriptType)) return body;
+
+  try {
+    const filename = scriptType === 'module' ? 'inline.mjs' : 'inline.js';
+    const result = minifyJs(filename, body, {
+      compress: true,
+      mangle: { toplevel: scriptType === 'module' },
+    });
+    if (result.errors && result.errors.length > 0) return body;
+    const code = result.code.trim().replace(/<\/(script)/gi, '<\\/$1');
+    return code || body;
+  } catch {
+    return body;
+  }
+}
+
+function minifyInlineStyle(body: string): string {
+  if (!body.trim()) return body;
+  try {
+    const { code } = transformCss({
+      filename: 'inline.css',
+      code: Buffer.from(body),
+      minify: true,
+      errorRecovery: true,
+    });
+    return Buffer.from(code).toString('utf8').trim();
+  } catch {
+    return body;
+  }
+}
+
+function minifyHtmlAssets(distDir: string): void {
+  let filesUpdated = 0;
+  let bytesSaved = 0;
+
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (!entry.name.endsWith('.html')) continue;
+
+      const original = fs.readFileSync(full, 'utf8');
+      let minified = original.replace(
+        /<script\b([^>]*)>([\s\S]*?)<\/script>/gi,
+        (_m, attrs: string, body: string) =>
+          `<script${attrs}>${minifyInlineScript(attrs, body)}</script>`
+      );
+      minified = minified.replace(
+        /<style\b([^>]*)>([\s\S]*?)<\/style>/gi,
+        (_m, attrs: string, body: string) =>
+          `<style${attrs}>${minifyInlineStyle(body)}</style>`
+      );
+
+      if (minified !== original) {
+        fs.writeFileSync(full, minified);
+        filesUpdated += 1;
+        bytesSaved += Buffer.byteLength(original) - Buffer.byteLength(minified);
+      }
+    }
+  };
+
+  walk(distDir);
+  if (filesUpdated > 0) {
+    console.log(
+      `[minify] minified inline scripts/styles in ${filesUpdated} HTML file(s) (-${(bytesSaved / 1024).toFixed(1)} kB)`
     );
   }
 }
@@ -278,6 +371,7 @@ export default function sitePipeline(): AstroIntegration {
           );
         }
 
+        minifyHtmlAssets(distDir);
         compressTextAssets(distDir);
         checkAssetSizeLimit(distDir);
       },
