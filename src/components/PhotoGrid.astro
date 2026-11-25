@@ -22,13 +22,14 @@ const seenYears = new Set<number>();
           <figure id={yearAnchor} class="photo-card" style={`--ar:${photo.aspectRatio};`}>
             <a
               class="photo-card__link"
-              href={photo.originalSrc}
+              href={`/photos/${photo.id}/`}
+              data-pswp-src={photo.originalSrc}
               data-pswp-width={photo.originalWidth}
               data-pswp-height={photo.originalHeight}
               data-caption-title={photo.title}
               data-caption-date={photo.dateLabel}
               data-caption-exif={photo.exif}
-              aria-label={`${photo.title} — open full size`}
+              aria-label={`${photo.title} — view photo`}
             >
               <Picture
                 src={photo.image}

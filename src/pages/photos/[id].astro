@@ -1,0 +1,201 @@
+---
+import { getImage, Picture } from 'astro:assets';
+import Intro from '@components/Intro.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatExif, getPhotoExifRows, getSortedPhotos } from '../../lib/photos';
+
+export async function getStaticPaths() {
+  const photos = await getSortedPhotos();
+  return photos.map((photo, index) => ({
+    params: { id: photo.id },
+    props: {
+      photo,
+      newer: index > 0 ? photos[index - 1] : null,
+      older: index < photos.length - 1 ? photos[index + 1] : null,
+    },
+  }));
+}
+
+const { photo, newer, older } = Astro.props;
+const { image, title } = photo.data;
+const exifSummary = formatExif(photo.data);
+const exifRows = getPhotoExifRows(photo.data);
+
+const fullImage = await getImage({
+  src: image,
+  width: image.width,
+  format: 'jpeg',
+  quality: 90,
+  layout: 'none',
+});
+
+const maxDisplayWidth = Math.min(image.width, 1856);
+const widths = Array.from(
+  new Set([400, 800, 1280, maxDisplayWidth].filter((w) => w <= maxDisplayWidth))
+);
+const metaDesc = exifSummary ? `${title} — ${exifSummary}` : `${title} photograph`;
+---
+
+<BaseLayout title={title} metaDesc={metaDesc} socialImage={image} ogType="article">
+  <main id="main-content" tabindex="-1">
+    <Intro heading={title}>
+      <p class="photo-detail__sub">{exifRows[0]?.value}{exifSummary ? ` · ${exifSummary}` : ''}</p>
+    </Intro>
+
+    <article class="photo-detail inner-wrapper sf-flow">
+      <p class="photo-detail__back">
+        <a href="/photos/">&larr; All photos</a>
+      </p>
+
+      <figure class="photo-detail__figure">
+        <a href={fullImage.src} title="Open full-resolution JPEG">
+          <Picture
+            src={image}
+            alt={title}
+            formats={['avif', 'webp']}
+            fallbackFormat="jpeg"
+            width={maxDisplayWidth}
+            widths={widths}
+            sizes="(min-width: 58rem) 928px, calc(100vw - 2rem)"
+            layout="none"
+            loading="eager"
+            fetchpriority="high"
+            decoding="async"
+          />
+        </a>
+        <figcaption class="photo-detail__caption">
+          Select the photograph to open the full-resolution ({image.width} × {image.height}) image.
+        </figcaption>
+      </figure>
+
+      <section aria-labelledby="exif-heading">
+        <h2 id="exif-heading" class="photo-detail__heading">Camera details</h2>
+        <dl class="exif-grid">
+          {
+            exifRows.map((row) => (
+              <div class="exif-grid__row">
+                <dt class="exif-grid__term">{row.label}</dt>
+                <dd class="exif-grid__val">{row.value}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      {
+        (older || newer) && (
+          <nav class="photo-detail__nav" aria-label="Adjacent photographs">
+            <div>
+              {newer && (
+                <a href={`/photos/${newer.id}/`} class="photo-detail__nav-link">
+                  &larr; Newer: {newer.data.title}
+                </a>
+              )}
+            </div>
+            <div class="photo-detail__nav-right">
+              {older && (
+                <a href={`/photos/${older.id}/`} class="photo-detail__nav-link">
+                  Older: {older.data.title} &rarr;
+                </a>
+              )}
+            </div>
+          </nav>
+        )
+      }
+    </article>
+  </main>
+</BaseLayout>
+
+<style>
+  .photo-detail__sub {
+    font-size: var(--size-300);
+  }
+
+  .photo-detail {
+    padding-top: var(--size-700);
+    padding-bottom: var(--size-900);
+    --flow-space: var(--size-600);
+  }
+
+  .photo-detail__back a,
+  .photo-detail__nav-link {
+    color: var(--color-theme-primary);
+    font-weight: 600;
+  }
+
+  .photo-detail__figure {
+    width: 100vw;
+    max-width: var(--wrap-max-width);
+    margin-left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .photo-detail__figure img {
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  }
+
+  .photo-detail__caption {
+    margin-top: 0.6rem;
+    font-size: var(--size-300);
+    font-style: italic;
+    padding: 0 var(--size-500);
+    text-align: center;
+  }
+
+  .photo-detail__heading {
+    font-size: var(--size-600);
+    margin-bottom: var(--size-300);
+  }
+
+  .exif-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: var(--size-300);
+    border: 1px solid var(--color-stroke);
+    background: var(--color-bg-glare);
+    padding: var(--size-500);
+  }
+
+  .exif-grid__term {
+    font-size: var(--size-300);
+    color: var(--color-text);
+    opacity: 0.85;
+  }
+
+  .exif-grid__val {
+    font-weight: 700;
+  }
+
+  .photo-detail__nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--size-300);
+    padding-top: var(--size-500);
+    border-top: 1px solid var(--color-stroke);
+  }
+
+  .photo-detail__nav-right {
+    margin-left: auto;
+  }
+
+  @media (forced-colors: active) {
+    .exif-grid {
+      border-color: CanvasText;
+    }
+  }
+
+  @media print {
+    .photo-detail__back,
+    .photo-detail__nav {
+      display: none;
+    }
+
+    .photo-detail__figure {
+      width: auto;
+      max-width: 100%;
+      margin-left: 0;
+      transform: none;
+    }
+  }
+</style>
