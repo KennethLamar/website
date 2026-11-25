@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import site from '../data/site.json';
-import { getSortedPhotos } from '../lib/photos';
+import { getPhotoYears, getSortedPhotos } from '../lib/photos';
 import { getAllLiveTags, getLivePosts, tagSlug } from '../lib/posts';
 
 interface SitemapEntry {
@@ -12,6 +12,7 @@ export const GET: APIRoute = async ({ site: astroSite }) => {
   const baseUrl = (astroSite ? astroSite.href : site.url).replace(/\/+$/, '');
   const posts = await getLivePosts();
   const photos = await getSortedPhotos();
+  const photoYears = getPhotoYears(photos);
   const tags = getAllLiveTags(posts);
 
   const urls: SitemapEntry[] = [
@@ -25,6 +26,9 @@ export const GET: APIRoute = async ({ site: astroSite }) => {
     { loc: `${baseUrl}/ai/sms-blue-coin-tracker/` },
     ...tags.map((tag) => ({
       loc: `${baseUrl}/tags/${tagSlug(tag)}/`,
+    })),
+    ...photoYears.map((y) => ({
+      loc: `${baseUrl}/photos/year/${y.year}/`,
     })),
     ...photos.map((photo) => ({
       loc: `${baseUrl}/photos/${photo.id}/`,

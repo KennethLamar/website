@@ -1,12 +1,13 @@
 ---
 import Intro from '@components/Intro.astro';
+import PhotoFilterNav from '@components/PhotoFilterNav.astro';
 import PhotoGrid from '@components/PhotoGrid.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { buildPhotoItems, getSortedPhotos } from '../lib/photos';
+import { buildPhotoItems, getPhotoYears, getSortedPhotos } from '../lib/photos';
 
 const sortedPhotos = await getSortedPhotos();
 const photos = await buildPhotoItems(sortedPhotos);
-const years = Array.from(new Set(photos.map((p) => p.year))).sort((a, b) => b - a);
+const years = getPhotoYears(sortedPhotos);
 const socialImage = sortedPhotos[0]?.data.image;
 ---
 
@@ -17,63 +18,7 @@ const socialImage = sortedPhotos[0]?.data.image;
 >
   <main id="main-content" tabindex="-1">
     <Intro heading="Photography" />
-
-    {
-      years.length > 1 && (
-        <nav class="photo-filters" aria-label="Jump to year">
-          <span class="photo-filters__label">Year:</span>
-          <ul class="photo-filters__list">
-            {years.map((year) => (
-              <li>
-                <a class="photo-filters__link" href={`#year-${year}`}>
-                  {year}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )
-    }
-
+    <PhotoFilterNav totalCount={photos.length} years={years} active="all" />
     <PhotoGrid photos={photos} showYearAnchors />
   </main>
 </BaseLayout>
-
-<style>
-  .photo-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
-    padding: var(--size-500) clamp(0.75rem, 2vw, 2rem) 0;
-  }
-
-  .photo-filters__label {
-    font-size: var(--size-300);
-    font-weight: 700;
-    color: var(--color-text);
-  }
-
-  .photo-filters__list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 0.65rem;
-    list-style: none;
-  }
-
-  .photo-filters__link {
-    display: inline-block;
-    padding: 0.2rem 0.55rem;
-    border: 1px solid var(--color-stroke);
-    background: var(--color-bg-glare);
-    color: var(--color-theme-primary);
-    font-size: var(--size-300);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .photo-filters__link:hover,
-  .photo-filters__link:focus-visible {
-    text-decoration: underline;
-  }
-</style>

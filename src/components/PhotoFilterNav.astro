@@ -1,0 +1,109 @@
+---
+import type { YearSummary } from '../lib/photos';
+
+interface Props {
+  totalCount: number;
+  years: YearSummary[];
+  active?: 'all' | { year: number };
+}
+
+const { totalCount, years, active = 'all' } = Astro.props;
+const isAll = active === 'all';
+const activeYear = typeof active === 'object' && 'year' in active ? active.year : undefined;
+---
+
+<nav class="photo-filters" aria-label="Filter photography">
+  <div class="photo-filters__row">
+    <span class="photo-filters__label">Year:</span>
+    <ul class="photo-filters__list">
+      <li>
+        <a
+          class:list={['photo-filters__link', { 'photo-filters__link--active': isAll }]}
+          href="/photos/"
+          aria-current={isAll ? 'page' : undefined}
+        >
+          All ({totalCount})
+        </a>
+      </li>
+      {
+        years.map((y) => (
+          <li>
+            <a
+              class:list={[
+                'photo-filters__link',
+                { 'photo-filters__link--active': activeYear === y.year },
+              ]}
+              href={`/photos/year/${y.year}/`}
+              aria-current={activeYear === y.year ? 'page' : undefined}
+            >
+              {y.year} ({y.count})
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</nav>
+
+<style>
+  .photo-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: var(--size-500) clamp(0.75rem, 2vw, 2rem) 0;
+  }
+
+  .photo-filters__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.65rem;
+  }
+
+  .photo-filters__label {
+    font-size: var(--size-300);
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  .photo-filters__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.55rem;
+    list-style: none;
+  }
+
+  .photo-filters__link {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--color-stroke);
+    background: var(--color-bg-glare);
+    color: var(--color-theme-primary);
+    font-size: var(--size-300);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .photo-filters__link:hover,
+  .photo-filters__link:focus-visible {
+    text-decoration: underline;
+  }
+
+  .photo-filters__link--active {
+    background: var(--color-action-bg);
+    color: var(--color-action-text);
+    border-color: var(--color-action-bg);
+  }
+
+  @media (forced-colors: active) {
+    .photo-filters__link {
+      border-color: LinkText;
+    }
+
+    .photo-filters__link--active {
+      background: Highlight;
+      color: HighlightText;
+      border-color: Highlight;
+    }
+  }
+</style>

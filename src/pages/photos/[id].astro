@@ -17,7 +17,8 @@ export async function getStaticPaths() {
 }
 
 const { photo, newer, older } = Astro.props;
-const { image, title } = photo.data;
+const { image, title, takenAt } = photo.data;
+const photoYear = takenAt.getUTCFullYear();
 const exifSummary = formatExif(photo.data);
 const exifRows = getPhotoExifRows(photo.data);
 
@@ -44,7 +45,8 @@ const metaDesc = exifSummary ? `${title} — ${exifSummary}` : `${title} photogr
 
     <article class="photo-detail inner-wrapper sf-flow">
       <p class="photo-detail__back">
-        <a href="/photos/">&larr; All photos</a>
+        <a href="/photos/">&larr; All photos</a> ·{' '}
+        <a href={`/photos/year/${photoYear}/`}>{photoYear} archive</a>
       </p>
 
       <figure class="photo-detail__figure">
@@ -164,6 +166,10 @@ const metaDesc = exifSummary ? `${title} — ${exifSummary}` : `${title} photogr
 
   .exif-grid__val {
     font-weight: 700;
+  }
+
+  .exif-grid__val a {
+    color: var(--color-theme-primary);
   }
 
   .photo-detail__nav {

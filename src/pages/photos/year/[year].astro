@@ -1,0 +1,38 @@
+---
+import Intro from '@components/Intro.astro';
+import PhotoFilterNav from '@components/PhotoFilterNav.astro';
+import PhotoGrid from '@components/PhotoGrid.astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { buildPhotoItems, getPhotoYears, getSortedPhotos } from '../../../lib/photos';
+
+export async function getStaticPaths() {
+  const allPhotos = await getSortedPhotos();
+  const years = getPhotoYears(allPhotos);
+
+  return years.map(({ year }) => ({
+    params: { year: String(year) },
+    props: {
+      year,
+      allCount: allPhotos.length,
+      years,
+      filtered: allPhotos.filter((p) => p.data.takenAt.getUTCFullYear() === year),
+    },
+  }));
+}
+
+const { year, allCount, years, filtered } = Astro.props;
+const photos = await buildPhotoItems(filtered);
+const socialImage = filtered[0]?.data.image;
+---
+
+<BaseLayout
+  title={`Photography (${year})`}
+  metaDesc={`${photos.length} photographs taken in ${year}.`}
+  socialImage={socialImage}
+>
+  <main id="main-content" tabindex="-1">
+    <Intro heading={`Photography — ${year}`} />
+    <PhotoFilterNav totalCount={allCount} years={years} active={{ year }} />
+    <PhotoGrid photos={photos} />
+  </main>
+</BaseLayout>

@@ -1,7 +1,6 @@
 import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
 import { getCollection, type CollectionEntry } from 'astro:content';
-import slugify from 'slugify';
 import { formatDate } from './posts';
 
 export type PhotoEntry = CollectionEntry<'photos'>;
@@ -26,10 +25,6 @@ export interface PhotoItem {
   originalHeight: number;
   eager: boolean;
   priority: boolean;
-}
-
-export function gearSlug(label: string): string {
-  return slugify(label, { replacement: '-', lower: true, strict: true }) || 'gear';
 }
 
 export function formatExif(d: PhotoEntry['data']): string {
@@ -90,6 +85,22 @@ export async function getSortedPhotos(): Promise<PhotoEntry[]> {
       b.data.takenAt.getTime() - a.data.takenAt.getTime() ||
       a.data.title.localeCompare(b.data.title)
   );
+}
+
+export interface YearSummary {
+  year: number;
+  count: number;
+}
+
+export function getPhotoYears(entries: PhotoEntry[]): YearSummary[] {
+  const counts = new Map<number, number>();
+  for (const e of entries) {
+    const y = e.data.takenAt.getUTCFullYear();
+    counts.set(y, (counts.get(y) ?? 0) + 1);
+  }
+  return Array.from(counts.entries())
+    .sort((a, b) => b[0] - a[0])
+    .map(([year, count]) => ({ year, count }));
 }
 
 export async function buildPhotoItems(entries: PhotoEntry[]): Promise<PhotoItem[]> {
