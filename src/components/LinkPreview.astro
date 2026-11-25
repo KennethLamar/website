@@ -143,4 +143,11 @@ const image = fullImage && meta?.image ? meta.image : '';
   .by::before {
     content: 'by ';
   }
+
+  @media (forced-colors: active) {
+    .lp,
+    .lp-img {
+      border-color: CanvasText;
+    }
+  }
 </style>

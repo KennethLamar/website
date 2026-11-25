@@ -254,6 +254,18 @@ pre[class*='language-'] {
     color: CanvasText;
     background: Canvas;
   }
+
+  .post__body pre > code {
+    border: 1px solid CanvasText;
+  }
+
+  .post__body blockquote {
+    border-left-color: Highlight;
+  }
+
+  .post__body a:not([class]) {
+    text-decoration: underline;
+  }
 }
 
 @media print {

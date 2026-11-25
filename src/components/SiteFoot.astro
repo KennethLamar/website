@@ -104,6 +104,12 @@ import Nav from './Nav.astro';
   .button:active {
     transform: scale(0.99);
   }
+
+  @media (forced-colors: active) {
+    .button {
+      border: 1px solid ButtonText;
+    }
+  }
 </style>
 
 <script>

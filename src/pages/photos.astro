@@ -240,6 +240,17 @@ const socialImage = sortedPhotos[0]?.data.image;
     font-size: 0.8rem;
     opacity: 0.85;
   }
+
+  @media (forced-colors: active) {
+    .photo-card {
+      border: 1px solid CanvasText;
+    }
+
+    .photo-card__overlay {
+      background: Canvas;
+      color: CanvasText;
+    }
+  }
 </style>
 
 <script>
@@ -247,11 +258,15 @@ const socialImage = sortedPhotos[0]?.data.image;
   import 'photoswipe/style.css';
 
   const gallery = document.getElementById('photo-gallery');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lightbox = new PhotoSwipeLightbox({
     gallery: '#photo-gallery',
     children: 'a.photo-card__link',
     pswpModule: () => import('photoswipe'),
     paddingFn: () => ({ top: 24, bottom: 96, left: 20, right: 20 }),
+    ...(reducedMotion
+      ? { showHideAnimationType: 'none', showAnimationDuration: 0, hideAnimationDuration: 0 }
+      : {}),
   });
 
   lightbox.on('uiRegister', () => {
