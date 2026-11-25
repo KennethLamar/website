@@ -1,18 +1,27 @@
+# Cloudflare Pages custom HTTP headers
+# Note: Only applied by Cloudflare Pages in production (ignored by local `astro dev`/`preview`).
+# See README.md "Gotchas & Troubleshooting" before adding third-party iframes, scripts, or images.
+
 /*
     cache-control: public
     cache-control: max-age=604800
+    X-Content-Type-Options: nosniff
+    X-Frame-Options: SAMEORIGIN
+    Referrer-Policy: strict-origin-when-cross-origin
+    Permissions-Policy: camera=(), microphone=(), geolocation=(), browsing-topics=()
+    Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'inline-speculation-rules' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; font-src 'self'; connect-src 'self'; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self' https://duckduckgo.com; frame-ancestors 'self'; upgrade-insecure-requests
 
 /_astro/*
     cache-control: public
     cache-control: max-age=31536000
     cache-control: immutable
 
-/assets/* 
+/assets/*
     cache-control: public
     cache-control: max-age=31536000
     cache-control: immutable
 
-/fonts/* 
+/fonts/*
     cache-control: public
     cache-control: max-age=31536000
     cache-control: immutable
