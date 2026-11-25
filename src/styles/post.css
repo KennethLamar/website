@@ -23,6 +23,44 @@
 .post__body h3 {
   position: relative;
   line-height: 1.2;
+  scroll-margin-top: var(--size-500);
+}
+
+.post-toc details {
+  border: 1px solid var(--color-stroke);
+  background: var(--color-bg-glare);
+  padding: var(--size-300) var(--size-500);
+}
+
+.post-toc__summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--color-theme-primary);
+}
+
+.post-toc__list {
+  margin-top: var(--size-300);
+  padding-left: var(--size-500);
+  list-style: decimal;
+}
+
+.post-toc__item + .post-toc__item {
+  margin-top: 0.35rem;
+}
+
+.post-toc__item--sub {
+  margin-left: var(--size-500);
+  list-style: circle;
+  font-size: 0.95em;
+}
+
+.post-toc__link {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+.post-toc__link:hover {
+  text-decoration: none;
 }
 
 .post__body a:not([class]) {

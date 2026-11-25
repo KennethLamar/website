@@ -1,4 +1,5 @@
 ---
+import type { MarkdownHeading } from 'astro';
 import Intro from '../components/Intro.astro';
 import KatexStyles from '../components/KatexStyles.astro';
 import {
@@ -14,12 +15,19 @@ import BaseLayout from './BaseLayout.astro';
 
 interface Props {
   post: PostEntry;
+  headings?: MarkdownHeading[];
 }
 
-const { post } = Astro.props;
+const { post, headings = [] } = Astro.props;
 const { title, metaDesc, date, socialImage, tags } = post.data;
 const readingTime = getReadingTime(post.body ?? '');
 const hasMath = postHasMath(post);
+const tocItems = headings
+  .filter((h) => h.depth === 2 || h.depth === 3)
+  .map((h) => ({
+    ...h,
+    text: h.text.replace(/\s+permalink$/i, '').trim(),
+  }));
 ---
 
 <BaseLayout title={title} metaDesc={metaDesc} socialImage={socialImage} ogType="article">
@@ -36,6 +44,22 @@ const hasMath = postHasMath(post);
         </p>
       </Intro>
       <div class="post__body inner-wrapper sf-flow e-content">
+        {
+          tocItems.length >= 3 && (
+            <nav class="post-toc" aria-label="Table of contents">
+              <details>
+                <summary class="post-toc__summary">Table of contents</summary>
+                <ol class="post-toc__list">
+                  {tocItems.map((h) => (
+                    <li class:list={['post-toc__item', { 'post-toc__item--sub': h.depth === 3 }]}>
+                      <a class="post-toc__link" href={`#${h.slug}`}>{h.text}</a>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            </nav>
+          )
+        }
         <slot />
       </div>
       {

@@ -182,7 +182,16 @@ export const postEnhancementsHastPlugin = defineHastPlugin({
     visit(node, ctx) {
       if (node.tagName === 'h2' || node.tagName === 'h3') {
         const headingText = ctx.textContent(node);
-        const id = `heading-${slugify(headingText.toLowerCase())}`;
+        const dataBag = ctx.data as Record<string, unknown>;
+        let counts = dataBag.__headingSlugCounts as Map<string, number> | undefined;
+        if (!counts) {
+          counts = new Map<string, number>();
+          dataBag.__headingSlugCounts = counts;
+        }
+        const base = `heading-${slugify(headingText.toLowerCase()) || 'section'}`;
+        const seen = counts.get(base) ?? 0;
+        counts.set(base, seen + 1);
+        const id = seen === 0 ? base : `${base}-${seen + 1}`;
         ctx.setProperty(node, 'id', id);
         ctx.appendChild(node, makeHeadingPermalink(id));
         return;
