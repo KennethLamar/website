@@ -6,6 +6,11 @@
       "external": false
     },
     {
+      "text": "Projects",
+      "url": "/projects/",
+      "external": false
+    },
+    {
       "text": "GitHub",
       "url": "https://github.com/KennethLamar",
       "external": true

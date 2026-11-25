@@ -320,17 +320,6 @@ export default function sitePipeline(): AstroIntegration {
             if (serveStaticFile(res, target)) return;
           }
 
-          if (urlPath === '/ai/sms-blue-coin-tracker.html') {
-            const trackerFile = path.join(
-              rootDir,
-              'public',
-              'ai',
-              'sms-blue-coin-tracker',
-              'index.html'
-            );
-            if (serveStaticFile(res, trackerFile)) return;
-          }
-
           next();
         });
       },
@@ -368,14 +357,6 @@ export default function sitePipeline(): AstroIntegration {
           path.join(distDir, 'assets', 'images', 'diagrams'),
           refs.diagrams
         );
-
-        const trackerIndex = path.join(distDir, 'ai', 'sms-blue-coin-tracker', 'index.html');
-        if (fs.existsSync(trackerIndex)) {
-          fs.writeFileSync(
-            path.join(distDir, 'ai', 'sms-blue-coin-tracker.html'),
-            fs.readFileSync(trackerIndex)
-          );
-        }
 
         minifyHtmlAssets(distDir);
 

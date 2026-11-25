@@ -1,0 +1,190 @@
+---
+import Intro from '@components/Intro.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getProjects } from '../../lib/projects';
+
+const projects = getProjects();
+---
+
+<BaseLayout
+  title="Projects"
+  metaDesc="Interactive tools and standalone web projects hosted under /projects/."
+>
+  <main id="main-content" tabindex="-1">
+    <Intro heading="Projects">
+      <p class="intro__meta">
+        Standalone interactive tools and web applications built and hosted here.
+      </p>
+    </Intro>
+    <section class="projects-wrap inner-wrapper" data-pagefind-body aria-label="Projects list">
+      {
+        projects.length === 0 ? (
+          <p>No projects published yet.</p>
+        ) : (
+          <div class:list={['projects-grid', { 'projects-grid--single': projects.length === 1 }]}>
+            {projects.map((project) => (
+              <article class="project-card sf-flow">
+                {project.image && (
+                  <a class="project-card__media" href={project.url} tabindex="-1" aria-hidden="true">
+                    <img
+                      class="project-card__img"
+                      src={project.image}
+                      alt={project.imageAlt || ''}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </a>
+                )}
+                <h2 class="project-card__title">
+                  <a class="project-card__heading-link" href={project.url}>
+                    {project.title}
+                  </a>
+                </h2>
+                {project.description && (
+                  <p class="project-card__summary">{project.description}</p>
+                )}
+                {project.tags.length > 0 && (
+                  <ul class="project-card__tags" aria-label="Topics">
+                    {project.tags.map((tag) => (
+                      <li class="project-card__tag">{tag}</li>
+                    ))}
+                  </ul>
+                )}
+                {project.links.length > 0 && (
+                  <ul class="project-card__links">
+                    {project.links.map((link) => (
+                      <li>
+                        <a
+                          class="project-card__link"
+                          href={link.url}
+                          rel={link.external ? 'external noopener noreferrer' : undefined}
+                        >
+                          {link.label}
+                          {link.external && <span aria-hidden="true"> ↗</span>}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            ))}
+          </div>
+        )
+      }
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .projects-wrap {
+    padding-top: var(--size-800);
+    padding-bottom: var(--size-900);
+  }
+
+  .projects-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--size-600);
+  }
+
+  @media (min-width: 48rem) {
+    .projects-grid:not(.projects-grid--single) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .project-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-stroke);
+    background: var(--color-bg-glare);
+    padding: var(--size-500);
+    --flow-space: var(--size-300);
+  }
+
+  .project-card__media {
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--color-stroke);
+    background: var(--color-bg);
+  }
+
+  .project-card__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .project-card__title {
+    font-size: var(--size-600);
+    line-height: 1.25;
+  }
+
+  .project-card__heading-link,
+  .project-card__heading-link:visited {
+    color: var(--color-theme-primary);
+    text-decoration: none;
+  }
+
+  .project-card__heading-link:hover,
+  .project-card__heading-link:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  .project-card__summary {
+    flex: 1 1 auto;
+    font-size: var(--size-300);
+  }
+
+  .project-card__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    list-style: none;
+  }
+
+  .project-card__tag {
+    font-size: 0.8rem;
+    padding: 0.15rem 0.45rem;
+    border: 1px solid var(--color-stroke);
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  .project-card__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.9rem;
+    list-style: none;
+    padding-top: 0.25rem;
+  }
+
+  .project-card__link {
+    font-weight: 700;
+    color: var(--color-theme-primary);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  .project-card__link:hover,
+  .project-card__link:focus-visible {
+    text-decoration: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-card * {
+      transition: none !important;
+    }
+  }
+
+  @media print {
+    .project-card {
+      break-inside: avoid;
+      background: #ffffff;
+      border-color: #999999;
+    }
+  }
+</style>

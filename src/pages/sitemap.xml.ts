@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import site from '../data/site.json';
 import { getPhotoYears, getSortedPhotos } from '../lib/photos';
 import { getAllLiveTags, getLivePosts, tagSlug } from '../lib/posts';
+import { getProjects } from '../lib/projects';
 
 interface SitemapEntry {
   loc: string;
@@ -13,18 +14,22 @@ export const GET: APIRoute = async ({ site: astroSite }) => {
   const posts = await getLivePosts();
   const photos = await getSortedPhotos();
   const photoYears = getPhotoYears(photos);
+  const projects = getProjects();
   const tags = getAllLiveTags(posts);
 
   const urls: SitemapEntry[] = [
     { loc: `${baseUrl}/` },
     { loc: `${baseUrl}/archive/` },
+    { loc: `${baseUrl}/projects/` },
     { loc: `${baseUrl}/photos/` },
     { loc: `${baseUrl}/search/` },
     { loc: `${baseUrl}/tags/` },
     { loc: `${baseUrl}/styleguide/` },
     { loc: `${baseUrl}/secret/` },
     { loc: `${baseUrl}/amish/` },
-    { loc: `${baseUrl}/ai/sms-blue-coin-tracker/` },
+    ...projects.map((p) => ({
+      loc: `${baseUrl}${p.url}`,
+    })),
     ...tags.map((tag) => ({
       loc: `${baseUrl}/tags/${tagSlug(tag)}/`,
     })),
