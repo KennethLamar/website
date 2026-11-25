@@ -2,6 +2,7 @@
 import Intro from '@components/Intro.astro';
 import PhotoFilterNav from '@components/PhotoFilterNav.astro';
 import PhotoGrid from '@components/PhotoGrid.astro';
+import site from '../data/site.json';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { buildPhotoItems, getPhotoYears, getSortedPhotos } from '../lib/photos';
 
@@ -9,6 +10,7 @@ const sortedPhotos = await getSortedPhotos();
 const photos = await buildPhotoItems(sortedPhotos);
 const years = getPhotoYears(sortedPhotos);
 const socialImage = sortedPhotos[0]?.data.image;
+const photosFeedUrl = new URL('/photos/feed.xml', Astro.site ?? site.url).href;
 ---
 
 <BaseLayout
@@ -16,6 +18,13 @@ const socialImage = sortedPhotos[0]?.data.image;
   metaDesc={`Photography portfolio featuring ${photos.length} photos with camera EXIF details.`}
   socialImage={socialImage}
 >
+  <link
+    slot="head"
+    rel="alternate"
+    type="application/atom+xml"
+    title={`${site.name} — Photography`}
+    href={photosFeedUrl}
+  />
   <main id="main-content" tabindex="-1">
     <Intro heading="Photography" />
     <PhotoFilterNav totalCount={photos.length} years={years} active="all" />

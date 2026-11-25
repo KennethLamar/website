@@ -16,6 +16,7 @@ interface Props {
 
 const { title, metaTitle, metaDesc, socialImage, ogType } = Astro.props;
 const feedUrl = new URL('/feed.xml', Astro.site ?? site.url).href;
+const jsonFeedUrl = new URL('/feed.json', Astro.site ?? site.url).href;
 const speculationRules = JSON.stringify({
   prerender: [
     {
@@ -48,6 +49,12 @@ const speculationRules = JSON.stringify({
       type="application/rss+xml"
       title={site.title}
       href={feedUrl}
+    />
+    <link
+      rel="alternate"
+      type="application/feed+json"
+      title={`${site.title} (JSON)`}
+      href={jsonFeedUrl}
     />
     <link rel="icon" href={`${site.faviconPath}.png`} type="image/png" />
     <link rel="icon" href={`${site.faviconPath}.webp`} type="image/webp" />
