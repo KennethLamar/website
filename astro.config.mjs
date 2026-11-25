@@ -16,6 +16,9 @@ export default defineConfig({
     inlineStylesheets: 'always',
   },
   image: {
+    service: {
+      entrypoint: './src/lib/p3-image-service.ts',
+    },
     layout: 'constrained',
     responsiveStyles: false,
     breakpoints: [300, 600, 928, 1280, 1856],
