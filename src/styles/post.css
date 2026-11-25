@@ -2,6 +2,16 @@
    Article / Markdown body styles (loaded only on post & page layouts)
    ========================================================================== */
 
+.post .intro__permalink,
+.post .intro__author {
+  text-decoration: none;
+}
+
+.post .intro__permalink:hover,
+.post .intro__author:hover {
+  text-decoration: underline;
+}
+
 .post__body {
   --flow-space: var(--size-800);
   font-size: var(--size-base);

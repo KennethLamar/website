@@ -2,6 +2,7 @@
 import type { MarkdownHeading } from 'astro';
 import Intro from '../components/Intro.astro';
 import KatexStyles from '../components/KatexStyles.astro';
+import site from '../data/site.json';
 import {
   formatDate,
   formatW3Date,
@@ -49,11 +50,19 @@ const indexable = isLivePost(post);
   <main id="main-content" tabindex="-1">
     <article class="post h-entry" data-pagefind-body={indexable ? '' : undefined}>
       <Intro heading={title}>
-        {metaDesc && <p class="intro__meta intro__meta--desc">{metaDesc}</p>}
+        {metaDesc && <p class="intro__meta intro__meta--desc p-summary">{metaDesc}</p>}
         <p class="intro__meta intro__meta--date">
-          <time datetime={formatW3Date(date)} class="dt-published">
-            {formatDate(date)}
-          </time>{' '}
+          <a class="intro__permalink u-url" href={`/posts/${post.id}/`}>
+            <time datetime={formatW3Date(date)} class="dt-published">
+              {formatDate(date)}
+            </time>
+          </a>{' '}
+          <span class="p-author h-card">
+            by{' '}
+            <a class="intro__author u-url p-name" href="/">
+              {site.authorName}
+            </a>
+          </span>{' '}
           <span>— {readingTime} minute read</span>
         </p>
       </Intro>

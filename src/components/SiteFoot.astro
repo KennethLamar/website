@@ -9,9 +9,11 @@ import Nav from './Nav.astro';
       {
         site.shortDesc && (
           <div>
-            <article class="site-foot__details sf-flow">
-              <h2 class="site-foot__title">{site.name}</h2>
-              <p>{site.shortDesc}</p>
+            <article class="site-foot__details sf-flow h-card">
+              <h2 class="site-foot__title">
+                <a class="site-foot__home u-url p-name" href="/">{site.name}</a>
+              </h2>
+              <p class="p-note">{site.shortDesc}</p>
             </article>
           </div>
         )
@@ -59,6 +61,14 @@ import Nav from './Nav.astro';
   .site-foot__title {
     font-family: var(--font-base);
     font-size: var(--size-600);
+  }
+
+  .site-foot__home {
+    text-decoration: none;
+  }
+
+  .site-foot__home:hover {
+    text-decoration: underline;
   }
 
   .theme-toggle {

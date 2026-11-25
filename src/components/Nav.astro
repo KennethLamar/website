@@ -19,7 +19,11 @@ const currentPath = Astro.url.pathname;
             <li class="nav__item">
               <a
                 href={item.url}
-                rel={item.external ? 'external' : undefined}
+                rel={
+                  [item.external && 'external', 'relMe' in item && item.relMe && 'me']
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
                 aria-current={isCurrent ? 'page' : undefined}
               >
                 {item.text}

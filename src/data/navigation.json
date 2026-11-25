@@ -13,12 +13,14 @@
     {
       "text": "GitHub",
       "url": "https://github.com/KennethLamar",
-      "external": true
+      "external": true,
+      "relMe": true
     },
     {
       "text": "Publications",
       "url": "https://scholar.google.com/citations?user=_OobxegAAAAJ",
-      "external": true
+      "external": true,
+      "relMe": true
     },
     {
       "text": "CV",

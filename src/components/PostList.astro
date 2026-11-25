@@ -11,20 +11,20 @@ const { heading, posts } = Astro.props;
 
 {
   posts.length > 0 && (
-    <section class="post-list">
+    <section class="post-list h-feed">
       <div class="inner-wrapper sf-flow">
-        <h2 class="post-list__heading">{heading}</h2>
+        <h2 class="post-list__heading p-name">{heading}</h2>
         <ol class="post-list__items sf-flow" reversed>
           {posts.map((post) => (
-            <li class="post-list__item">
+            <li class="post-list__item h-entry">
               <h3 class="post-list__title">
-                <a href={`/posts/${post.id}/`} class="post-list__link" rel="bookmark">
+                <a href={`/posts/${post.id}/`} class="post-list__link p-name u-url" rel="bookmark">
                   {post.data.title}
                 </a>
               </h3>
-              {post.data.metaDesc && <p class="post-list__desc">{post.data.metaDesc}</p>}
+              {post.data.metaDesc && <p class="post-list__desc p-summary">{post.data.metaDesc}</p>}
               <p class="post-list__date">
-                <time datetime={formatW3Date(post.data.date)}>
+                <time datetime={formatW3Date(post.data.date)} class="dt-published">
                   {formatDate(post.data.date)}
                 </time>
               </p>
