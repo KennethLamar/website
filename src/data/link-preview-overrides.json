@@ -1,0 +1,15 @@
+{
+  "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#raspberry-pi-boot-modes": {
+    "title": "Raspberry Pi Documentation - Raspberry Pi hardware",
+    "description": "The official documentation for Raspberry Pi computers and microcontrollers — boot modes, USB mass storage boot, and hardware configuration.",
+    "publisher": "Raspberry Pi"
+  },
+  "https://web.archive.org/web/20231107182321/https://mu0.cc/2020/08/25/hyperv-gpupv/": {
+    "title": "GPU Virtualization with Hyper-V – James' Personal Site",
+    "description": "How to partition and share a physical GPU among multiple Windows virtual machines using Hyper-V GPU-PV (archived copy on Wayback Machine).",
+    "publisher": "mu0.cc (Internet Archive)",
+    "author": "James",
+    "logo": "",
+    "logoFavicon": ""
+  }
+}

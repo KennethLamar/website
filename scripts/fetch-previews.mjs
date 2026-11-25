@@ -15,6 +15,7 @@ import sharp from 'sharp';
 const root = path.resolve(import.meta.dirname, '..');
 const postsDir = path.join(root, 'src', 'content', 'posts');
 const outFile = path.join(root, '.cache', 'link-previews.json');
+const baselineFile = path.join(root, 'src', 'data', 'link-previews.json');
 const previewsDir = path.join(root, '.cache', 'previews');
 
 const LINK_PREVIEW_RE = /<LinkPreview\b[^>]*\burl=["']([^"']+)["']/g;
@@ -263,7 +264,10 @@ async function localizeEntry(entry, label) {
       entry.imageHeight = meta.height;
       console.log(`[previews] img  ${label} -> ${entry.image} (${meta.width}x${meta.height})`);
     } catch (err) {
-      console.warn(`[previews] img FAIL ${label}: ${err.message} (keeping remote URL)`);
+      console.warn(`[previews] img FAIL ${label}: ${err.message} (clearing remote URL under CSP)`);
+      entry.image = '';
+      delete entry.imageWidth;
+      delete entry.imageHeight;
     }
   }
 
@@ -286,7 +290,10 @@ async function localizeEntry(entry, label) {
       }
       console.log(`[previews] logo ${label} -> ${entry[field]}`);
     } catch (err) {
-      console.warn(`[previews] logo FAIL ${label}: ${err.message} (keeping remote URL)`);
+      console.warn(`[previews] logo FAIL ${label}: ${err.message} (clearing remote URL under CSP)`);
+      entry[field] = '';
+      delete entry[`${field}Width`];
+      delete entry[`${field}Height`];
     }
   }
 }
@@ -335,7 +342,9 @@ export default async function fetchLinkPreviews({ refresh = true } = {}) {
     console.log('[previews] no LinkPreview URLs found in posts');
   }
 
-  const existing = fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, 'utf8')) : {};
+  const cacheExists = fs.existsSync(outFile);
+  const seedFile = cacheExists ? outFile : baselineFile;
+  const existing = fs.existsSync(seedFile) ? JSON.parse(fs.readFileSync(seedFile, 'utf8')) : {};
   const before = JSON.stringify(existing);
 
   for (const url of urls) {
@@ -365,10 +374,19 @@ export default async function fetchLinkPreviews({ refresh = true } = {}) {
     await localizeEntry(entry, url);
   }
 
-  if (JSON.stringify(existing) !== before) {
+  const serialized = `${JSON.stringify(existing, null, 2)}\n`;
+  if (!cacheExists || JSON.stringify(existing) !== before) {
     fs.mkdirSync(path.dirname(outFile), { recursive: true });
-    fs.writeFileSync(outFile, JSON.stringify(existing, null, 2) + '\n');
+    fs.writeFileSync(outFile, serialized);
     console.log(`[previews] wrote ${path.relative(root, outFile)}`);
+  }
+  if (refresh) {
+    const prevBaseline = fs.existsSync(baselineFile) ? fs.readFileSync(baselineFile, 'utf8') : '';
+    if (prevBaseline !== serialized) {
+      fs.mkdirSync(path.dirname(baselineFile), { recursive: true });
+      fs.writeFileSync(baselineFile, serialized);
+      console.log(`[previews] wrote ${path.relative(root, baselineFile)}`);
+    }
   }
 }
 
