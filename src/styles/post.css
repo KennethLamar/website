@@ -93,12 +93,58 @@
 .post__body pre > code {
   display: block;
   background: var(--color-dark);
+  color: #f8f8f2;
   padding: var(--size-base);
   font-size: var(--size-300);
   margin-right: 0;
   border: 1px solid rgba(255, 255, 255, 0.1);
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+.post__body pre.astro-code {
+  display: block;
+  padding: var(--size-base);
+  font-size: var(--size-300);
+  line-height: 1.55;
+  border: 1px solid var(--color-stroke);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.post__body pre.astro-code[data-title] {
+  padding-top: calc(var(--size-base) + 1.5rem);
+}
+
+.post__body pre.astro-code[data-title]::before {
+  content: attr(data-title);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 0.25rem var(--size-base);
+  font-family: var(--font-base);
+  font-size: var(--size-300);
+  font-weight: 700;
+  color: var(--color-text);
+  background: var(--color-bg-glare);
+  border-bottom: 1px solid var(--color-stroke);
+}
+
+.post__body pre.astro-code > code {
+  display: block;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+  font-size: inherit;
+  font-weight: 400;
+  overflow-x: visible;
+  width: auto;
+  max-width: none;
+  transform: none;
 }
 
 .post__body blockquote {
@@ -127,6 +173,7 @@
 .post__body figure,
 .post__body figure + *,
 .post__body pre > code,
+.post__body pre.astro-code,
 .post__body .video-player,
 .post__body .video-player + *,
 .post__body video {
@@ -135,6 +182,7 @@
 
 .post__body figure,
 .post__body pre > code,
+.post__body pre.astro-code,
 .post__body .video-player,
 .post__body video,
 .post__body .code-block-enhanced {
@@ -149,12 +197,17 @@
   --flow-space: var(--size-max);
 }
 
+.post__body .code-block-enhanced pre.astro-code,
 .post__body .code-block-enhanced pre > code {
   width: 100%;
   max-width: 100%;
   margin-left: 0;
   transform: none;
   padding-right: 4.5rem;
+}
+
+.post__body .code-block-enhanced pre.astro-code > code {
+  padding-right: 0;
 }
 
 .copy-code-btn {
@@ -180,6 +233,7 @@
 
 .post__body figure img,
 .post__body pre > code,
+.post__body pre.astro-code,
 .post__body .video-player {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
 }
@@ -237,13 +291,12 @@
 }
 
 /* ==========================================================================
-   Prism syntax highlighting (a11y-dark theme)
+   Shiki dual-theme syntax highlighting (build-time)
    ========================================================================== */
 
-code[class*='language-'],
-pre[class*='language-'] {
-  color: #f8f8f2;
-  background: none;
+.astro-code {
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
   font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace;
   text-align: left;
   word-spacing: normal;
@@ -253,80 +306,80 @@ pre[class*='language-'] {
   hyphens: none;
 }
 
-:not(pre) > code[class*='language-'] {
-  padding: 0.1em;
-  border-radius: 0.3em;
-  white-space: normal;
+.astro-code span {
+  color: var(--shiki-light);
 }
 
-.token.comment,
-.token.prolog,
-.token.doctype,
-.token.cdata {
-  color: #d4d0ab;
+.astro-code .line {
+  display: inline-block;
+  min-width: 100%;
 }
 
-.token.punctuation {
-  color: #fefefe;
+.astro-code .line.highlighted {
+  background-color: rgba(254, 219, 139, 0.35);
 }
 
-.token.property,
-.token.tag,
-.token.constant,
-.token.symbol,
-.token.deleted {
-  color: #ffa07a;
+.astro-code .line.diff.add {
+  background-color: rgba(34, 134, 58, 0.14);
 }
 
-.token.boolean,
-.token.number,
-.token.operator,
-.token.entity,
-.token.url,
-.language-css .token.string,
-.style .token.string,
-.token.variable,
-.token.keyword {
-  color: #00e0e0;
+.astro-code .line.diff.remove {
+  background-color: rgba(203, 36, 49, 0.14);
 }
 
-.token.selector,
-.token.attr-name,
-.token.string,
-.token.char,
-.token.builtin,
-.token.inserted {
-  color: #abe338;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .astro-code {
+    color: var(--shiki-dark);
+    background-color: var(--shiki-dark-bg);
+  }
+
+  :root:not([data-theme]) .astro-code span {
+    color: var(--shiki-dark);
+  }
+
+  :root:not([data-theme]) .astro-code .line.highlighted {
+    background-color: rgba(254, 219, 139, 0.18);
+  }
+
+  :root:not([data-theme]) .astro-code .line.diff.add {
+    background-color: rgba(63, 185, 80, 0.22);
+  }
+
+  :root:not([data-theme]) .astro-code .line.diff.remove {
+    background-color: rgba(248, 81, 73, 0.22);
+  }
 }
 
-.token.atrule,
-.token.attr-value,
-.token.function,
-.token.regex,
-.token.important {
-  color: #ffd700;
+:root[data-theme='dark'] .astro-code {
+  color: var(--shiki-dark);
+  background-color: var(--shiki-dark-bg);
 }
 
-.token.important,
-.token.bold {
-  font-weight: bold;
+:root[data-theme='dark'] .astro-code span {
+  color: var(--shiki-dark);
 }
 
-.token.italic {
-  font-style: italic;
+:root[data-theme='dark'] .astro-code .line.highlighted {
+  background-color: rgba(254, 219, 139, 0.18);
 }
 
-.token.entity {
-  cursor: help;
+:root[data-theme='dark'] .astro-code .line.diff.add {
+  background-color: rgba(63, 185, 80, 0.22);
+}
+
+:root[data-theme='dark'] .astro-code .line.diff.remove {
+  background-color: rgba(248, 81, 73, 0.22);
 }
 
 @media (forced-colors: active) {
-  code[class*='language-'],
-  pre[class*='language-'] {
-    color: CanvasText;
-    background: Canvas;
+  .astro-code,
+  .astro-code span,
+  .post__body pre > code {
+    color: CanvasText !important;
+    background: Canvas !important;
   }
 
+  .post__body pre.astro-code,
   .post__body pre > code {
     border: 1px solid CanvasText;
   }
@@ -360,6 +413,7 @@ pre[class*='language-'] {
   }
 
   .post__body figure,
+  .post__body pre.astro-code,
   .post__body pre > code,
   .post__body .video-player,
   .post__body video {
@@ -370,11 +424,16 @@ pre[class*='language-'] {
     box-shadow: none;
   }
 
+  .post__body pre.astro-code,
   .post__body pre > code {
-    background: #f5f5f5;
-    color: #000000;
+    background: #f5f5f5 !important;
+    color: #000000 !important;
     border: 1px solid #999999;
     white-space: pre-wrap;
+  }
+
+  .astro-code span {
+    color: #000000 !important;
   }
 
   .post__body figure img,

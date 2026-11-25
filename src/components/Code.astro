@@ -1,0 +1,30 @@
+---
+import { Code as AstroCode } from 'astro:components';
+import type { ComponentProps } from 'astro/types';
+import { codeMetaTransformer } from '../lib/shiki-transformers';
+
+interface Props {
+  code: string;
+  lang?: string;
+  meta?: string;
+}
+
+type AstroCodeLang = ComponentProps<typeof AstroCode>['lang'];
+
+const LANG_ALIASES: Record<string, string> = {
+  systemd: 'ini',
+};
+
+const { code, lang = 'plaintext', meta } = Astro.props;
+const resolvedLang = (LANG_ALIASES[lang] ?? lang) as AstroCodeLang;
+---
+
+<AstroCode
+  code={code}
+  lang={resolvedLang}
+  meta={meta}
+  themes={{ light: 'github-light', dark: 'github-dark-high-contrast' }}
+  defaultColor={false}
+  wrap={false}
+  transformers={[codeMetaTransformer()]}
+/>

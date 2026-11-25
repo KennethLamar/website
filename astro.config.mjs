@@ -7,6 +7,7 @@ import {
   katexMdastPlugin,
   postEnhancementsHastPlugin,
 } from './src/lib/markdown-plugins.ts';
+import { codeMetaTransformer } from './src/lib/shiki-transformers.ts';
 
 export default defineConfig({
   site: 'https://kennethmlamar.com',
@@ -25,7 +26,19 @@ export default defineConfig({
   },
   integrations: [mdx(), sitePipeline()],
   markdown: {
-    syntaxHighlight: 'prism',
+    syntaxHighlight: {
+      type: 'shiki',
+      excludeLangs: ['mermaid'],
+    },
+    shikiConfig: {
+      themes: {
+        light: 'github-light',
+        dark: 'github-dark-high-contrast',
+      },
+      defaultColor: false,
+      wrap: false,
+      transformers: [codeMetaTransformer()],
+    },
     processor: satteri({
       features: {
         gfm: true,
