@@ -18,6 +18,8 @@
     "format": "biome check --write .",
     "check:location": "node scripts/check-photo-location.mjs",
     "fetch:previews": "node scripts/fetch-previews.mjs",
+    "new-post": "node scripts/new-post.mjs",
+    "add-photo": "node scripts/add-photo.mjs",
     "prepare": "node -e \"import('node:child_process').then(m=>m.spawnSync('git',['config','core.hooksPath','.githooks']))\""
   },
   "dependencies": {
