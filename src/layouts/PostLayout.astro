@@ -39,7 +39,12 @@ const seriesIndex = seriesPosts.findIndex((p) => p.id === post.id);
 const indexable = isLivePost(post);
 ---
 
-<BaseLayout title={title} metaDesc={metaDesc} socialImage={socialImage} ogType="article">
+<BaseLayout
+  title={title}
+  metaDesc={metaDesc}
+  socialImage={socialImage ?? `/og/${post.id}.png`}
+  ogType="article"
+>
   {hasMath && <KatexStyles slot="head" />}
   <main id="main-content" tabindex="-1">
     <article class="post h-entry" data-pagefind-body={indexable ? '' : undefined}>

@@ -31,6 +31,8 @@ if (typeof socialImage === 'string') {
     format,
   });
   resolvedSocialImage = new URL(optimized.src, siteBase).href;
+} else {
+  resolvedSocialImage = new URL('/og/default.png', siteBase).href;
 }
 ---
 
