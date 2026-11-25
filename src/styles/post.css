@@ -255,3 +255,46 @@ pre[class*='language-'] {
     background: Canvas;
   }
 }
+
+@media print {
+  .post__body {
+    padding-top: var(--size-500);
+    padding-bottom: var(--size-500);
+  }
+
+  .post__body a:not([class]) {
+    background: transparent;
+    color: #000000;
+    padding: 0;
+    text-decoration: underline;
+  }
+
+  .post__body a[href^='http']:not(.lp-link):not(.heading-permalink):not(.photo-card__link)::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.85em;
+    word-break: break-all;
+  }
+
+  .post__body figure,
+  .post__body pre > code,
+  .post__body .video-player,
+  .post__body video {
+    width: auto;
+    max-width: 100%;
+    margin-left: 0;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .post__body pre > code {
+    background: #f5f5f5;
+    color: #000000;
+    border: 1px solid #999999;
+    white-space: pre-wrap;
+  }
+
+  .post__body figure img,
+  .post__body .video-player {
+    box-shadow: none;
+  }
+}

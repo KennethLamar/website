@@ -263,3 +263,62 @@ h3 {
   width: 1px;
   white-space: nowrap;
 }
+
+@media print {
+  :root,
+  :root[data-theme='dark'] {
+    color-scheme: light;
+    --color-bg: #ffffff;
+    --color-bg-glare: #ffffff;
+    --color-text: #000000;
+    --color-text-glare: #000000;
+    --color-stroke: #888888;
+    --color-theme-primary: #000000;
+    --color-theme-primary-glare: #000000;
+    --color-theme-highlight: #ffffff;
+    --color-theme-highlight-block: #ffffff;
+    --color-theme-feature-text: #000000;
+    --color-katex-error: #990000;
+  }
+
+  html,
+  body {
+    height: auto;
+    min-height: auto;
+    display: block;
+    background: #ffffff;
+    color: #000000;
+  }
+
+  main {
+    overflow: visible;
+  }
+
+  .site-head,
+  .site-foot,
+  .skip-link,
+  .theme-toggle,
+  .heading-permalink,
+  .copy-code-btn,
+  .post-toc,
+  .post-nav,
+  .photo-filters {
+    display: none !important;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  pre,
+  figure,
+  blockquote,
+  .callout,
+  .lp {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
