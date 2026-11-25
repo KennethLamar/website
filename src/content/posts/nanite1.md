@@ -2,6 +2,8 @@
 title: "Using Nanite with Virtual LEGO Elements in Unreal Engine 5 - Part 1"
 date: "2021-12-30"
 metaDesc: "An overview of my struggles with Nanite in UE5."
+series: "LEGO Nanite"
+seriesOrder: 1
 tags:
   - personal
   - LEGO

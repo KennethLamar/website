@@ -54,6 +54,8 @@ const posts = defineCollection({
       socialImage: image().optional(),
       tags: z.array(z.string()).default([]),
       draft: z.boolean().default(false),
+      series: z.string().optional(),
+      seriesOrder: z.number().int().positive().optional(),
     }),
 });
 

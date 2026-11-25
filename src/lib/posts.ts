@@ -65,6 +65,20 @@ export function getAdjacentPosts(
   };
 }
 
+/**
+ * Returns live posts belonging to the named series, ordered by seriesOrder then date ascending.
+ */
+export function getSeriesPosts(posts: PostEntry[], seriesName: string): PostEntry[] {
+  return posts
+    .filter((p) => p.data.series === seriesName)
+    .sort((a, b) => {
+      const orderA = a.data.seriesOrder ?? Number.MAX_SAFE_INTEGER;
+      const orderB = b.data.seriesOrder ?? Number.MAX_SAFE_INTEGER;
+      if (orderA !== orderB) return orderA - orderB;
+      return a.data.date.getTime() - b.data.date.getTime();
+    });
+}
+
 export function formatDate(date: Date): string {
   const dayWithSuffix = appendOrdinalSuffix(date.getUTCDate());
   return `${dayWithSuffix} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;

@@ -8,6 +8,7 @@ import {
   getAdjacentPosts,
   getLivePosts,
   getReadingTime,
+  getSeriesPosts,
   isLivePost,
   postHasMath,
   tagSlug,
@@ -33,6 +34,8 @@ const tocItems = headings
   }));
 const livePosts = await getLivePosts();
 const { newer, older } = getAdjacentPosts(livePosts, post.id);
+const seriesPosts = post.data.series ? getSeriesPosts(livePosts, post.data.series) : [];
+const seriesIndex = seriesPosts.findIndex((p) => p.id === post.id);
 const indexable = isLivePost(post);
 ---
 
@@ -50,6 +53,36 @@ const indexable = isLivePost(post);
         </p>
       </Intro>
       <div class="post__body inner-wrapper sf-flow e-content">
+        {
+          seriesPosts.length >= 2 && (
+            <nav class="post-series" aria-label="Post series" data-pagefind-ignore>
+              <p class="post-series__title">
+                Series: <strong>{post.data.series}</strong>
+                {seriesIndex >= 0 && (
+                  <span class="post-series__count">
+                    {' '}
+                    (Part {seriesIndex + 1} of {seriesPosts.length})
+                  </span>
+                )}
+              </p>
+              <ol class="post-series__list">
+                {seriesPosts.map((item) => (
+                  <li class="post-series__item">
+                    {item.id === post.id ? (
+                      <span class="post-series__current" aria-current="page">
+                        {item.data.title}
+                      </span>
+                    ) : (
+                      <a class="post-series__link" href={`/posts/${item.id}/`}>
+                        {item.data.title}
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )
+        }
         {
           tocItems.length >= 3 && (
             <nav class="post-toc" aria-label="Table of contents" data-pagefind-ignore>
