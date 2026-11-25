@@ -294,12 +294,16 @@ export default function sitePipeline(): AstroIntegration {
       },
 
       'astro:server:setup': async ({ server }) => {
-        await fetchYtThumbnails().catch((err) =>
-          console.warn(`[yt-thumbnails] skipped: ${err.message}`)
-        );
-        await fetchLinkPreviews({ refresh: false }).catch((err) =>
-          console.warn(`[previews] skipped: ${err.message}`)
-        );
+        if (process.env.ASTRO_OFFLINE === '1') {
+          console.log('[offline] skipping external thumbnail/preview fetches');
+        } else {
+          await fetchYtThumbnails().catch((err) =>
+            console.warn(`[yt-thumbnails] skipped: ${err.message}`)
+          );
+          await fetchLinkPreviews({ refresh: false }).catch((err) =>
+            console.warn(`[previews] skipped: ${err.message}`)
+          );
+        }
 
         server.middlewares.use((req, res, next) => {
           const rawUrl = (req.url || '').split('?')[0];
@@ -335,6 +339,10 @@ export default function sitePipeline(): AstroIntegration {
 
       'astro:build:start': async () => {
         await checkPhotoLocations(rootDir);
+        if (process.env.ASTRO_OFFLINE === '1') {
+          console.log('[offline] skipping external thumbnail/preview fetches');
+          return;
+        }
         await fetchYtThumbnails().catch((err) =>
           console.warn(`[yt-thumbnails] skipped: ${err.message}`)
         );
