@@ -98,58 +98,60 @@ const photos = defineCollection({
       const CONCURRENCY = 16;
       for (let i = 0; i < toProcess.length; i += CONCURRENCY) {
         await Promise.all(
-          toProcess.slice(i, i + CONCURRENCY).map(async ({ file, fullPath, stat, title, id, digest }) => {
-            const exifData =
-              (await exifr
-                .parse(fullPath, {
-                  pick: [
-                    'Model',
-                    'LensModel',
-                    'FocalLength',
-                    'FNumber',
-                    'ExposureTime',
-                    'ISO',
-                    'DateTimeOriginal',
-                    'CreateDate',
-                  ],
-                })
-                .catch(() => null)) || {};
-
-            let takenAt =
-              parseMetadataDate(exifData.DateTimeOriginal) ??
-              parseMetadataDate(exifData.CreateDate);
-
-            // Some editors (e.g. Lightroom/Photoshop exports) store CreateDate/DateCreated
-            // in XMP or IPTC rather than EXIF. Note: exifr's `pick` option skips XMP/IPTC.
-            if (!takenAt) {
-              const xmpIptc =
+          toProcess
+            .slice(i, i + CONCURRENCY)
+            .map(async ({ file, fullPath, stat, title, id, digest }) => {
+              const exifData =
                 (await exifr
-                  .parse(fullPath, { tiff: false, exif: false, xmp: true, iptc: true })
+                  .parse(fullPath, {
+                    pick: [
+                      'Model',
+                      'LensModel',
+                      'FocalLength',
+                      'FNumber',
+                      'ExposureTime',
+                      'ISO',
+                      'DateTimeOriginal',
+                      'CreateDate',
+                    ],
+                  })
                   .catch(() => null)) || {};
-              takenAt =
-                parseMetadataDate(xmpIptc.DateTimeOriginal) ??
-                parseMetadataDate(xmpIptc.CreateDate) ??
-                parseMetadataDate(xmpIptc.DateCreated);
-            }
 
-            takenAt ??= stat.mtime;
+              let takenAt =
+                parseMetadataDate(exifData.DateTimeOriginal) ??
+                parseMetadataDate(exifData.CreateDate);
 
-            const rawData = {
-              title,
-              image: `./${file}`,
-              takenAt,
-              camera: exifData.Model ? String(exifData.Model).trim() : undefined,
-              lens: exifData.LensModel ? String(exifData.LensModel).trim() : undefined,
-              focalLength: formatNumber(exifData.FocalLength),
-              aperture: formatNumber(exifData.FNumber),
-              shutterSpeed: formatShutterSpeed(exifData.ExposureTime),
-              iso: exifData.ISO ? String(exifData.ISO).trim() : undefined,
-            };
+              // Some editors (e.g. Lightroom/Photoshop exports) store CreateDate/DateCreated
+              // in XMP or IPTC rather than EXIF. Note: exifr's `pick` option skips XMP/IPTC.
+              if (!takenAt) {
+                const xmpIptc =
+                  (await exifr
+                    .parse(fullPath, { tiff: false, exif: false, xmp: true, iptc: true })
+                    .catch(() => null)) || {};
+                takenAt =
+                  parseMetadataDate(xmpIptc.DateTimeOriginal) ??
+                  parseMetadataDate(xmpIptc.CreateDate) ??
+                  parseMetadataDate(xmpIptc.DateCreated);
+              }
 
-            const relFilePath = `src/content/photos/${file}`;
-            const data = await parseData({ id, data: rawData, filePath: relFilePath });
-            store.set({ id, data, filePath: relFilePath, digest });
-          })
+              takenAt ??= stat.mtime;
+
+              const rawData = {
+                title,
+                image: `./${file}`,
+                takenAt,
+                camera: exifData.Model ? String(exifData.Model).trim() : undefined,
+                lens: exifData.LensModel ? String(exifData.LensModel).trim() : undefined,
+                focalLength: formatNumber(exifData.FocalLength),
+                aperture: formatNumber(exifData.FNumber),
+                shutterSpeed: formatShutterSpeed(exifData.ExposureTime),
+                iso: exifData.ISO ? String(exifData.ISO).trim() : undefined,
+              };
+
+              const relFilePath = `src/content/photos/${file}`;
+              const data = await parseData({ id, data: rawData, filePath: relFilePath });
+              store.set({ id, data, filePath: relFilePath, digest });
+            })
         );
       }
 

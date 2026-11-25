@@ -201,9 +201,7 @@ export const postEnhancementsHastPlugin = defineHastPlugin({
         let inlineBuf: HastElementContent[] = [];
 
         const flushInline = () => {
-          const meaningful = inlineBuf.some(
-            (c) => c.type !== 'text' || c.value.trim().length > 0
-          );
+          const meaningful = inlineBuf.some((c) => c.type !== 'text' || c.value.trim().length > 0);
           if (meaningful) {
             blocks.push({
               type: 'element',
@@ -232,7 +230,10 @@ export const postEnhancementsHastPlugin = defineHastPlugin({
       }
 
       if (node.tagName === 'iframe') {
-        if (node.properties?.allowfullscreen === undefined && node.properties?.allowFullScreen === undefined) {
+        if (
+          node.properties?.allowfullscreen === undefined &&
+          node.properties?.allowFullScreen === undefined
+        ) {
           return;
         }
         ctx.wrapNode(node, {

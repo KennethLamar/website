@@ -37,8 +37,7 @@ export async function getLivePosts(): Promise<PostEntry[]> {
   const now = new Date();
   const posts = await getCollection('posts', (post) => isLivePost(post, now));
   return posts.sort(
-    (a, b) =>
-      b.data.date.getTime() - a.data.date.getTime() || b.id.localeCompare(a.id)
+    (a, b) => b.data.date.getTime() - a.data.date.getTime() || b.id.localeCompare(a.id)
   );
 }
 
@@ -51,9 +50,7 @@ export function getAllLiveTags(posts: PostEntry[]): string[] {
       }
     }
   }
-  return Array.from(unique).sort((a, b) =>
-    a.localeCompare(b, undefined, { sensitivity: 'base' })
-  );
+  return Array.from(unique).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
 }
 
 export function formatDate(date: Date): string {
@@ -83,13 +80,10 @@ export function absoluteizeHtml(html: string, baseUrl: string): string {
 export function postHasMath(post: PostEntry): boolean {
   if (post.rendered?.html) {
     return (
-      post.rendered.html.includes('class="katex"') ||
-      post.rendered.html.includes('class="katex ')
+      post.rendered.html.includes('class="katex"') || post.rendered.html.includes('class="katex ')
     );
   }
-  const stripped = (post.body ?? '')
-    .replace(/```[\s\S]*?```/g, '')
-    .replace(/`[^`\n]+`/g, '');
+  const stripped = (post.body ?? '').replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]+`/g, '');
   if (/\$\$[\s\S]+?\$\$/.test(stripped)) return true;
   return /(^|[^\w$])\$(?!\s)[^$\n]+?(?<!\s)\$(?!\w)/.test(stripped);
 }

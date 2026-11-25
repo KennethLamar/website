@@ -119,23 +119,18 @@ function checkAssetSizeLimit(distDir: string): void {
     const details = oversized
       .map((o) => `  - ${o.file} (${(o.bytes / (1024 * 1024)).toFixed(2)} MiB)`)
       .join('\n');
-    throw new Error(
-      `Cloudflare Pages 25 MiB per-file limit exceeded in dist/:\n${details}`
-    );
+    throw new Error(`Cloudflare Pages 25 MiB per-file limit exceeded in dist/:\n${details}`);
   }
 }
 
-const JS_SCRIPT_TYPES = new Set([
-  '',
-  'text/javascript',
-  'application/javascript',
-  'module',
-]);
+const JS_SCRIPT_TYPES = new Set(['', 'text/javascript', 'application/javascript', 'module']);
 
 function minifyInlineScript(attrs: string, body: string): string {
   if (!body.trim() || /\bsrc\s*=/i.test(attrs)) return body;
   const typeMatch = attrs.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-  const scriptType = (typeMatch?.[1] ?? typeMatch?.[2] ?? typeMatch?.[3] ?? '').trim().toLowerCase();
+  const scriptType = (typeMatch?.[1] ?? typeMatch?.[2] ?? typeMatch?.[3] ?? '')
+    .trim()
+    .toLowerCase();
 
   if (scriptType === 'application/ld+json' || scriptType === 'importmap') {
     try {
@@ -196,8 +191,7 @@ function minifyHtmlAssets(distDir: string): void {
       );
       minified = minified.replace(
         /<style\b([^>]*)>([\s\S]*?)<\/style>/gi,
-        (_m, attrs: string, body: string) =>
-          `<style${attrs}>${minifyInlineStyle(body)}</style>`
+        (_m, attrs: string, body: string) => `<style${attrs}>${minifyInlineStyle(body)}</style>`
       );
 
       if (minified !== original) {
@@ -238,10 +232,7 @@ function compressTextAssets(distDir: string): void {
           },
         })
       );
-      fs.writeFileSync(
-        `${full}.gz`,
-        zlib.gzipSync(data, { level: zlib.constants.Z_MAX_LEVEL })
-      );
+      fs.writeFileSync(`${full}.gz`, zlib.gzipSync(data, { level: zlib.constants.Z_MAX_LEVEL }));
       count += 1;
     }
   };
@@ -249,10 +240,7 @@ function compressTextAssets(distDir: string): void {
   console.log(`[compress] pre-compressed ${count} text asset(s) (.br + .gz)`);
 }
 
-function serveStaticFile(
-  res: import('node:http').ServerResponse,
-  filePath: string
-): boolean {
+function serveStaticFile(res: import('node:http').ServerResponse, filePath: string): boolean {
   try {
     if (!fs.statSync(filePath).isFile()) return false;
     const ext = path.extname(filePath).toLowerCase();
@@ -366,12 +354,7 @@ export default function sitePipeline(): AstroIntegration {
           refs.previews
         );
 
-        const trackerIndex = path.join(
-          distDir,
-          'ai',
-          'sms-blue-coin-tracker',
-          'index.html'
-        );
+        const trackerIndex = path.join(distDir, 'ai', 'sms-blue-coin-tracker', 'index.html');
         if (fs.existsSync(trackerIndex)) {
           fs.writeFileSync(
             path.join(distDir, 'ai', 'sms-blue-coin-tracker.html'),

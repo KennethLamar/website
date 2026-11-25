@@ -109,11 +109,17 @@ function parseJsonLd(html) {
           : [data];
       for (const item of items) {
         if (!item || typeof item !== 'object') continue;
-        result.title ||= typeof item.headline === 'string' ? item.headline : typeof item.name === 'string' ? item.name : '';
+        result.title ||=
+          typeof item.headline === 'string'
+            ? item.headline
+            : typeof item.name === 'string'
+              ? item.name
+              : '';
         result.description ||= typeof item.description === 'string' ? item.description : '';
         if (!result.image && item.image) {
           const img = Array.isArray(item.image) ? item.image[0] : item.image;
-          result.image = typeof img === 'string' ? img : typeof img?.url === 'string' ? img.url : '';
+          result.image =
+            typeof img === 'string' ? img : typeof img?.url === 'string' ? img.url : '';
         }
         result.author ||= pickAuthorName(item.author);
         result.publisher ||= pickAuthorName(item.publisher);
@@ -162,11 +168,7 @@ function extractMetadata(html, pageUrl) {
   const ld = parseJsonLd(html);
 
   const title =
-    metas.get('og:title') ||
-    metas.get('twitter:title') ||
-    ld.title ||
-    rawHtmlTitle ||
-    '';
+    metas.get('og:title') || metas.get('twitter:title') || ld.title || rawHtmlTitle || '';
   const description =
     metas.get('og:description') ||
     metas.get('twitter:description') ||
@@ -185,10 +187,7 @@ function extractMetadata(html, pageUrl) {
   const author = /^https?:\/\//i.test(rawAuthor) ? '' : rawAuthor;
   const hostname = new URL(pageUrl).hostname.replace(/^www\./, '');
   const publisher =
-    metas.get('og:site_name') ||
-    metas.get('application-name') ||
-    ld.publisher ||
-    hostname;
+    metas.get('og:site_name') || metas.get('application-name') || ld.publisher || hostname;
   const logo = icons[0]?.href || resolveHttpUrl('/favicon.ico', pageUrl);
   const logoFavicon = resolveHttpUrl('/favicon.ico', pageUrl);
 
@@ -242,8 +241,7 @@ async function fetchImage(url) {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
   const type = (res.headers.get('content-type') || '').split(';')[0].trim();
-  const ext =
-    EXT_BY_TYPE[type] || path.extname(new URL(res.url).pathname) || '.bin';
+  const ext = EXT_BY_TYPE[type] || path.extname(new URL(res.url).pathname) || '.bin';
   return { buf, ext };
 }
 
@@ -337,9 +335,7 @@ export default async function fetchLinkPreviews({ refresh = true } = {}) {
     console.log('[previews] no LinkPreview URLs found in posts');
   }
 
-  const existing = fs.existsSync(outFile)
-    ? JSON.parse(fs.readFileSync(outFile, 'utf8'))
-    : {};
+  const existing = fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, 'utf8')) : {};
   const before = JSON.stringify(existing);
 
   for (const url of urls) {

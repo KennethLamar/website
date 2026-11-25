@@ -42,9 +42,7 @@ export async function checkPhotoLocations(rootDir = process.cwd()) {
         )
       : [];
 
-    const hasCoords = Boolean(
-      gps && (gps.latitude !== undefined || gps.longitude !== undefined)
-    );
+    const hasCoords = Boolean(gps && (gps.latitude !== undefined || gps.longitude !== undefined));
 
     if (hasCoords || keys.length > 0) {
       violations.push({

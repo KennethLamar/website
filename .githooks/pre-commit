@@ -1,3 +1,4 @@
 #!/bin/sh
 # Block commits if any image in src/content/ contains embedded GPS/location metadata.
-node scripts/check-photo-location.mjs
+node scripts/check-photo-location.mjs || exit 1
+npx biome check --staged --no-errors-on-unmatched

@@ -14,6 +14,8 @@
     "production": "astro check && astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "lint": "biome check .",
+    "format": "biome check --write .",
     "check:location": "node scripts/check-photo-location.mjs",
     "fetch:previews": "node scripts/fetch-previews.mjs",
     "prepare": "node -e \"import('node:child_process').then(m=>m.spawnSync('git',['config','core.hooksPath','.githooks']))\""
@@ -32,6 +34,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@biomejs/biome": "^2.6.9",
     "exifr": "^7.1.3",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",
