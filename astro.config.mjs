@@ -3,6 +3,7 @@ import { satteri } from '@astrojs/markdown-satteri';
 import { defineConfig } from 'astro/config';
 import sitePipeline from './src/integrations/site-pipeline.ts';
 import {
+  calloutsHastPlugin,
   katexHastPlugin,
   katexMdastPlugin,
   postEnhancementsHastPlugin,
@@ -46,7 +47,7 @@ export default defineConfig({
         smartPunctuation: { quotes: false, dashes: false, ellipses: false },
       },
       mdastPlugins: [katexMdastPlugin],
-      hastPlugins: [katexHastPlugin, postEnhancementsHastPlugin],
+      hastPlugins: [katexHastPlugin, calloutsHastPlugin, postEnhancementsHastPlugin],
     }),
   },
   vite:

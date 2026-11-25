@@ -255,3 +255,79 @@ export const postEnhancementsHastPlugin = defineHastPlugin({
     },
   },
 });
+
+const CALLOUT_LABELS: Record<string, string> = {
+  note: 'Note',
+  tip: 'Tip',
+  important: 'Important',
+  warning: 'Warning',
+  caution: 'Caution',
+};
+
+const CALLOUT_RE = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:[ \t]+([^\r\n]+))?(?:\r?\n|$)/i;
+
+/**
+ * Converts GitHub-style callout blockquotes (`> [!NOTE]`, `> [!TIP]`,
+ * `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`) into styled `<aside>` blocks
+ * with zero runtime JavaScript.
+ */
+export const calloutsHastPlugin = defineHastPlugin({
+  name: 'markdown-callouts',
+  element: {
+    filter: ['blockquote'],
+    visit(node, ctx) {
+      const firstIdx = node.children.findIndex((c) => c.type === 'element' && c.tagName === 'p');
+      if (firstIdx < 0) return;
+
+      const firstP = node.children[firstIdx] as HastElement;
+      const firstText = firstP.children[0];
+      if (!firstText || firstText.type !== 'text') return;
+
+      const match = firstText.value.match(CALLOUT_RE);
+      if (!match) return;
+
+      const kind = match[1].toLowerCase();
+      const titleText = match[2]?.trim() || CALLOUT_LABELS[kind] || 'Note';
+      const strippedFirst = firstText.value.slice(match[0].length);
+
+      const newFirstChildren: HastElementContent[] = [];
+      if (strippedFirst) {
+        newFirstChildren.push({ type: 'text', value: strippedFirst });
+      }
+      for (const rest of firstP.children.slice(1)) {
+        newFirstChildren.push(rest as HastElementContent);
+      }
+
+      const bodyChildren: HastElementContent[] = [];
+      if (newFirstChildren.length > 0) {
+        bodyChildren.push({
+          type: 'element',
+          tagName: 'p',
+          properties: { ...(firstP.properties ?? {}) },
+          children: newFirstChildren,
+        });
+      }
+      for (let i = firstIdx + 1; i < node.children.length; i += 1) {
+        bodyChildren.push(node.children[i] as HastElementContent);
+      }
+
+      ctx.replaceNode(node, {
+        type: 'element',
+        tagName: 'aside',
+        properties: {
+          className: ['callout', `callout--${kind}`],
+          role: 'note',
+        },
+        children: [
+          {
+            type: 'element',
+            tagName: 'p',
+            properties: { className: ['callout__title'] },
+            children: [{ type: 'text', value: titleText }],
+          },
+          ...bodyChildren,
+        ],
+      });
+    },
+  },
+});
