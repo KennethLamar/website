@@ -1,0 +1,258 @@
+---
+import Intro from '@components/Intro.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Search"
+  metaDesc="Search blog posts, technical guides, and photography."
+>
+  <main id="main-content" tabindex="-1">
+    <Intro heading="Search" />
+
+    <section class="search-section inner-wrapper sf-flow" aria-label="Site search">
+      <form class="search-form" action="https://duckduckgo.com/" method="get">
+        <input type="hidden" name="sites" value="kennethmlamar.com" />
+        <label class="search-form__label" for="search-input">Search articles and photos</label>
+        <div class="search-form__controls">
+          <input
+            id="search-input"
+            class="search-form__input"
+            type="search"
+            name="q"
+            placeholder="e.g. Nanite, KaTeX, PS2, Andromeda..."
+            autocomplete="off"
+            autofocus
+          />
+          <button class="search-form__submit" type="submit">Search</button>
+        </div>
+      </form>
+
+      <p id="search-status" class="search-status" role="status" aria-live="polite"></p>
+      <ol id="search-results" class="search-results"></ol>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .search-section {
+    padding-top: var(--size-700);
+    padding-bottom: var(--size-900);
+    --flow-space: var(--size-600);
+  }
+
+  .search-form__label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: var(--size-300);
+  }
+
+  .search-form__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-300);
+  }
+
+  .search-form__input {
+    flex: 1 1 16rem;
+    padding: 0.6rem 0.85rem;
+    font-family: var(--font-base);
+    font-size: var(--size-base);
+    color: var(--color-text);
+    background: var(--color-bg-glare);
+    border: 1px solid var(--color-stroke);
+  }
+
+  .search-form__submit {
+    padding: 0.6rem 1.25rem;
+    border: 1px solid var(--color-action-bg);
+    background: var(--color-action-bg);
+    color: var(--color-action-text);
+    font-family: var(--font-base);
+    font-size: var(--size-base);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .search-form__submit:hover,
+  .search-form__submit:focus-visible {
+    filter: brightness(1.15);
+  }
+
+  .search-status {
+    font-size: var(--size-300);
+    color: var(--color-text);
+  }
+
+  .search-results {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-500);
+  }
+
+  :global(.search-result) {
+    border: 1px solid var(--color-stroke);
+    background: var(--color-bg-glare);
+    padding: var(--size-500);
+  }
+
+  :global(.search-result__title) {
+    font-family: var(--font-serif);
+    font-size: var(--size-500);
+    font-weight: 700;
+    color: var(--color-theme-primary);
+    text-decoration: underline;
+  }
+
+  :global(.search-result__title:hover) {
+    text-decoration: none;
+  }
+
+  :global(.search-result__excerpt) {
+    margin-top: 0.35rem;
+    font-size: var(--size-base);
+  }
+
+  :global(.search-result__excerpt mark) {
+    background: var(--color-theme-highlight);
+    color: var(--color-dark);
+    padding: 0 0.15rem;
+  }
+
+  @media (forced-colors: active) {
+    .search-form__input,
+    .search-form__submit,
+    :global(.search-result) {
+      border: 1px solid CanvasText;
+    }
+  }
+</style>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('.search-form');
+  const input = document.getElementById('search-input') as HTMLInputElement | null;
+  const statusEl = document.getElementById('search-status');
+  const resultsEl = document.getElementById('search-results');
+
+  if ((document as Document & { prerendering?: boolean }).prerendering) {
+    document.addEventListener('prerenderingchange', () => input?.focus(), { once: true });
+  }
+
+  interface PagefindData {
+    url: string;
+    meta?: { title?: string };
+    excerpt?: string;
+  }
+
+  interface PagefindModule {
+    init?: () => Promise<void>;
+    search: (term: string) => Promise<{
+      results: Array<{ data: () => Promise<PagefindData> }>;
+    }>;
+  }
+
+  let pfPromise: Promise<PagefindModule | null> | null = null;
+  async function loadPagefind(): Promise<PagefindModule | null> {
+    if (!pfPromise) {
+      const pfUrl = '/pagefind/pagefind.js';
+      pfPromise = import(/* @vite-ignore */ pfUrl)
+        .then(async (mod: PagefindModule) => {
+          await mod.init?.();
+          return mod;
+        })
+        .catch(() => null);
+    }
+    return pfPromise;
+  }
+
+  function appendSafeExcerpt(target: HTMLElement, excerptHtml: string): void {
+    const parts = excerptHtml.split(/(<mark>[\s\S]*?<\/mark>)/gi);
+    for (const part of parts) {
+      const match = part.match(/^<mark>([\s\S]*?)<\/mark>$/i);
+      if (match) {
+        const mark = document.createElement('mark');
+        mark.textContent = match[1].replace(/<[^>]+>/g, '');
+        target.appendChild(mark);
+      } else if (part) {
+        target.appendChild(document.createTextNode(part.replace(/<[^>]+>/g, '')));
+      }
+    }
+  }
+
+  let searchSeq = 0;
+  async function runSearch(query: string): Promise<boolean> {
+    const trimmed = query.trim();
+    if (!resultsEl || !statusEl) return false;
+    searchSeq += 1;
+    const seq = searchSeq;
+
+    if (!trimmed) {
+      resultsEl.textContent = '';
+      statusEl.textContent = '';
+      return true;
+    }
+
+    const pf = await loadPagefind();
+    if (seq !== searchSeq) return Boolean(pf);
+    if (!pf) {
+      statusEl.textContent =
+        'Local search index unavailable in dev mode; submit to search via DuckDuckGo.';
+      return false;
+    }
+
+    const searchRes = await pf.search(trimmed);
+    const items = await Promise.all(searchRes.results.slice(0, 15).map((r) => r.data()));
+    if (seq !== searchSeq) return true;
+
+    resultsEl.textContent = '';
+    if (items.length === 0) {
+      statusEl.textContent = `No results for "${trimmed}".`;
+      return true;
+    }
+
+    statusEl.textContent = `${searchRes.results.length} result${searchRes.results.length === 1 ? '' : 's'} for "${trimmed}".`;
+    for (const item of items) {
+      const li = document.createElement('li');
+      li.className = 'search-result';
+
+      const link = document.createElement('a');
+      link.className = 'search-result__title';
+      link.href = item.url;
+      link.textContent = item.meta?.title || item.url;
+      li.appendChild(link);
+
+      if (item.excerpt) {
+        const p = document.createElement('p');
+        p.className = 'search-result__excerpt';
+        appendSafeExcerpt(p, item.excerpt);
+        li.appendChild(p);
+      }
+      resultsEl.appendChild(li);
+    }
+    return true;
+  }
+
+  let debounceTimer: number | undefined;
+  input?.addEventListener('input', () => {
+    if (debounceTimer) window.clearTimeout(debounceTimer);
+    debounceTimer = window.setTimeout(() => {
+      void runSearch(input.value);
+    }, 150);
+  });
+
+  form?.addEventListener('submit', async (ev) => {
+    if (!input) return;
+    ev.preventDefault();
+    const ok = await runSearch(input.value);
+    if (!ok) {
+      form.submit();
+    }
+  });
+
+  const initialQ = new URLSearchParams(window.location.search).get('q');
+  if (initialQ && input) {
+    input.value = initialQ;
+    void runSearch(initialQ);
+  }
+</script>

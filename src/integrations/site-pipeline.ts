@@ -367,6 +367,23 @@ export default function sitePipeline(): AstroIntegration {
         }
 
         minifyHtmlAssets(distDir);
+
+        try {
+          const pagefind = await import('pagefind');
+          try {
+            const { index } = await pagefind.createIndex();
+            if (index) {
+              await index.addDirectory({ path: distDir });
+              await index.writeFiles({ outputPath: path.join(distDir, 'pagefind') });
+              console.log('[pagefind] built search index at dist/pagefind/');
+            }
+          } finally {
+            await pagefind.close();
+          }
+        } catch (err) {
+          console.warn(`[pagefind] skipped: ${err instanceof Error ? err.message : String(err)}`);
+        }
+
         compressTextAssets(distDir);
         checkAssetSizeLimit(distDir);
       },

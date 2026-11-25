@@ -24,6 +24,11 @@
       "text": "Photos",
       "url": "/photos/",
       "external": false
+    },
+    {
+      "text": "Search",
+      "url": "/search/",
+      "external": false
     }
   ]
 }

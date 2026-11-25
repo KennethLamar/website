@@ -8,6 +8,7 @@ import {
   getAdjacentPosts,
   getLivePosts,
   getReadingTime,
+  isLivePost,
   postHasMath,
   tagSlug,
   type PostEntry,
@@ -32,12 +33,13 @@ const tocItems = headings
   }));
 const livePosts = await getLivePosts();
 const { newer, older } = getAdjacentPosts(livePosts, post.id);
+const indexable = isLivePost(post);
 ---
 
 <BaseLayout title={title} metaDesc={metaDesc} socialImage={socialImage} ogType="article">
   {hasMath && <KatexStyles slot="head" />}
   <main id="main-content" tabindex="-1">
-    <article class="post h-entry">
+    <article class="post h-entry" data-pagefind-body={indexable ? '' : undefined}>
       <Intro heading={title}>
         {metaDesc && <p class="intro__meta intro__meta--desc">{metaDesc}</p>}
         <p class="intro__meta intro__meta--date">
@@ -50,7 +52,7 @@ const { newer, older } = getAdjacentPosts(livePosts, post.id);
       <div class="post__body inner-wrapper sf-flow e-content">
         {
           tocItems.length >= 3 && (
-            <nav class="post-toc" aria-label="Table of contents">
+            <nav class="post-toc" aria-label="Table of contents" data-pagefind-ignore>
               <details>
                 <summary class="post-toc__summary">Table of contents</summary>
                 <ol class="post-toc__list">
@@ -68,7 +70,7 @@ const { newer, older } = getAdjacentPosts(livePosts, post.id);
       </div>
       {
         tags.length > 0 && (
-          <footer class="post__footer">
+          <footer class="post__footer" data-pagefind-ignore>
             <div class="inner-wrapper">
               <div class="post__tags">
                 <h2 class="post__tags-heading">Filed under</h2>
@@ -86,7 +88,7 @@ const { newer, older } = getAdjacentPosts(livePosts, post.id);
       }
       {
         (older || newer) && (
-          <nav class="post-nav inner-wrapper" aria-label="Post navigation">
+          <nav class="post-nav inner-wrapper" aria-label="Post navigation" data-pagefind-ignore>
             <div class="post-nav__item post-nav__item--prev">
               {older && (
                 <a href={`/posts/${older.id}/`} class="post-nav__link">

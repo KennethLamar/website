@@ -19,6 +19,7 @@ export const GET: APIRoute = async ({ site: astroSite }) => {
     { loc: `${baseUrl}/` },
     { loc: `${baseUrl}/archive/` },
     { loc: `${baseUrl}/photos/` },
+    { loc: `${baseUrl}/search/` },
     { loc: `${baseUrl}/tags/` },
     { loc: `${baseUrl}/styleguide/` },
     { loc: `${baseUrl}/secret/` },
