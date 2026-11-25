@@ -16,6 +16,26 @@ interface Props {
 
 const { title, metaTitle, metaDesc, socialImage, ogType } = Astro.props;
 const feedUrl = new URL('/feed.xml', Astro.site ?? site.url).href;
+const speculationRules = JSON.stringify({
+  prerender: [
+    {
+      where: {
+        and: [
+          { href_matches: '/*' },
+          { not: { href_matches: '/assets/*' } },
+          { not: { href_matches: '/_astro/*' } },
+          { not: { href_matches: '/feed*' } },
+          { not: { href_matches: '/sitemap*' } },
+          { not: { href_matches: '/amish/*' } },
+          { not: { href_matches: '/ai/*' } },
+          { not: { href_matches: '/pagefind/*' } },
+          { not: { selector_matches: '[download], [rel~=external]' } },
+        ],
+      },
+      eagerness: 'moderate',
+    },
+  ],
+});
 ---
 
 <!DOCTYPE html>
@@ -48,6 +68,7 @@ const feedUrl = new URL('/feed.xml', Astro.site ?? site.url).href;
         }
       } catch (e) {}
     </script>
+    <script type="speculationrules" is:inline set:html={speculationRules} />
     <slot name="head" />
   </head>
   <body>

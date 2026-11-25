@@ -132,7 +132,11 @@ function minifyInlineScript(attrs: string, body: string): string {
     .trim()
     .toLowerCase();
 
-  if (scriptType === 'application/ld+json' || scriptType === 'importmap') {
+  if (
+    scriptType === 'application/ld+json' ||
+    scriptType === 'importmap' ||
+    scriptType === 'speculationrules'
+  ) {
     try {
       return JSON.stringify(JSON.parse(body));
     } catch {
