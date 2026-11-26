@@ -447,6 +447,12 @@
   padding: 0 var(--size-500);
 }
 
+/* Defer off-screen KaTeX display block layout on math-heavy posts */
+.post__body .katex-display {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 3.5rem;
+}
+
 /* Heading anchor permalinks */
 .heading-permalink {
   color: var(--color-theme-primary-glare);
@@ -676,5 +682,9 @@
 
   .post__body figure.diagram img {
     background: #ffffff;
+  }
+
+  .post__body .katex-display {
+    content-visibility: visible;
   }
 }

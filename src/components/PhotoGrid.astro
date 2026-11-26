@@ -1,5 +1,6 @@
 ---
 import { Picture } from 'astro:assets';
+import 'photoswipe/style.css';
 import type { PhotoItem } from '../lib/photos';
 
 interface Props {
@@ -29,11 +30,10 @@ const seenYears = new Set<number>();
               data-caption-title={photo.title}
               data-caption-date={photo.dateLabel}
               data-caption-exif={photo.exif}
-              aria-label={`${photo.title} — view photo`}
             >
               <Picture
                 src={photo.image}
-                alt={photo.title}
+                alt=""
                 formats={['avif', 'webp']}
                 fallbackFormat="jpeg"
                 width={Math.min(photo.image.width, 800)}
@@ -209,56 +209,87 @@ const seenYears = new Set<number>();
 </style>
 
 <script>
-  import PhotoSwipeLightbox from 'photoswipe/lightbox';
-  import 'photoswipe/style.css';
-
   const gallery = document.getElementById('photo-gallery');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const lightbox = new PhotoSwipeLightbox({
-    gallery: '#photo-gallery',
-    children: 'a.photo-card__link',
-    pswpModule: () => import('photoswipe'),
-    paddingFn: () => ({ top: 24, bottom: 96, left: 20, right: 20 }),
-    ...(reducedMotion
-      ? { showHideAnimationType: 'none', showAnimationDuration: 0, hideAnimationDuration: 0 }
-      : {}),
-  });
+  let initialized = false;
+  let initPromise: Promise<import('photoswipe/lightbox').default> | null = null;
 
-  lightbox.on('uiRegister', () => {
-    lightbox.pswp?.ui?.registerElement({
-      name: 'custom-caption',
-      order: 9,
-      isButton: false,
-      appendTo: 'root',
-      onInit: (el, pswp) => {
-        lightbox.pswp?.on('change', () => {
-          const trigger = pswp.currSlide?.data.element as HTMLElement | undefined;
-          el.textContent = '';
-          if (!trigger) return;
+  function loadLightbox() {
+    initPromise ??= import('photoswipe/lightbox').then(({ default: PhotoSwipeLightbox }) => {
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const lightbox = new PhotoSwipeLightbox({
+        gallery: '#photo-gallery',
+        children: 'a.photo-card__link',
+        pswpModule: () => import('photoswipe'),
+        paddingFn: () => ({ top: 24, bottom: 96, left: 20, right: 20 }),
+        ...(reducedMotion
+          ? { showHideAnimationType: 'none', showAnimationDuration: 0, hideAnimationDuration: 0 }
+          : {}),
+      });
 
-          const title = trigger.dataset.captionTitle || '';
-          const date = trigger.dataset.captionDate || '';
-          const exif = trigger.dataset.captionExif || '';
+      lightbox.on('uiRegister', () => {
+        lightbox.pswp?.ui?.registerElement({
+          name: 'custom-caption',
+          order: 9,
+          isButton: false,
+          appendTo: 'root',
+          onInit: (el, pswp) => {
+            lightbox.pswp?.on('change', () => {
+              const trigger = pswp.currSlide?.data.element as HTMLElement | undefined;
+              el.textContent = '';
+              if (!trigger) return;
 
-          if (title) {
-            const strong = document.createElement('strong');
-            strong.textContent = title;
-            el.appendChild(strong);
-          }
+              const title = trigger.dataset.captionTitle || '';
+              const date = trigger.dataset.captionDate || '';
+              const exif = trigger.dataset.captionExif || '';
 
-          const details = [date, exif].filter(Boolean).join(' — ');
-          if (details) {
-            const div = document.createElement('div');
-            div.className = 'pswp-cap-meta';
-            div.textContent = details;
-            el.appendChild(div);
-          }
+              if (title) {
+                const strong = document.createElement('strong');
+                strong.textContent = title;
+                el.appendChild(strong);
+              }
+
+              const details = [date, exif].filter(Boolean).join(' — ');
+              if (details) {
+                const div = document.createElement('div');
+                div.className = 'pswp-cap-meta';
+                div.textContent = details;
+                el.appendChild(div);
+              }
+            });
+          },
         });
-      },
+      });
+
+      lightbox.init();
+      initialized = true;
+      return lightbox;
+    });
+
+    return initPromise;
+  }
+
+  gallery?.addEventListener('click', (event) => {
+    if (
+      initialized ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    const target = event.target instanceof Element ? event.target.closest('a.photo-card__link') : null;
+    if (!target || !gallery.contains(target)) return;
+
+    event.preventDefault();
+    const links = Array.from(gallery.querySelectorAll('a.photo-card__link'));
+    const index = links.indexOf(target);
+    if (index < 0) return;
+
+    void loadLightbox().then((lightbox) => {
+      lightbox.loadAndOpen(index);
     });
   });
-
-  if (gallery) {
-    lightbox.init();
-  }
 </script>
