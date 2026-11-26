@@ -4,6 +4,7 @@ import { defineConfig } from 'astro/config';
 import sitePipeline from './src/integrations/site-pipeline.ts';
 import {
   calloutsHastPlugin,
+  graphvizHastPlugin,
   katexHastPlugin,
   katexMdastPlugin,
   mermaidHastPlugin,
@@ -30,7 +31,7 @@ export default defineConfig({
   markdown: {
     syntaxHighlight: {
       type: 'shiki',
-      excludeLangs: ['mermaid'],
+      excludeLangs: ['mermaid', 'dot', 'graphviz'],
     },
     shikiConfig: {
       themes: {
@@ -51,6 +52,7 @@ export default defineConfig({
       hastPlugins: [
         katexHastPlugin,
         mermaidHastPlugin,
+        graphvizHastPlugin,
         calloutsHastPlugin,
         postEnhancementsHastPlugin,
       ],

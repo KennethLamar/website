@@ -1,10 +1,11 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { type Viz, instance as createVizInstance } from '@viz-js/viz';
 import { renderMermaidSVG } from 'beautiful-mermaid';
+import type { Element as HastElement, ElementContent as HastElementContent } from 'hast';
 import katex from 'katex';
 import { defineHastPlugin, defineMdastPlugin, htmlToHast } from 'satteri';
-import type { Element as HastElement, ElementContent as HastElementContent } from 'hast';
 import sharp from 'sharp';
 import slugify from 'slugify';
 
@@ -339,6 +340,184 @@ export const calloutsHastPlugin = defineHastPlugin({
 
 const DIAGRAMS_CACHE_DIR = path.resolve(process.cwd(), '.cache', 'diagrams');
 
+const GRAPHVIZ_ENGINES = new Set(['dot', 'neato', 'fdp', 'circo', 'twopi', 'osage', 'patchwork']);
+
+let vizInstancePromise: Promise<Viz> | null = null;
+
+function getVizInstance(): Promise<Viz> {
+  vizInstancePromise ??= createVizInstance();
+  return vizInstancePromise;
+}
+
+function extractFenceBlock(
+  node: HastElement,
+  ctx: { textContent: (el: HastElement) => string }
+): { lang: string | undefined; source: string; meta: string } | null {
+  const codeChild = node.children.find(
+    (c): c is HastElement => c.type === 'element' && c.tagName === 'code'
+  );
+  if (!codeChild) return null;
+
+  const classes = codeChild.properties?.className;
+  const lang =
+    (codeChild.data as { lang?: string } | undefined)?.lang ??
+    (Array.isArray(classes)
+      ? classes.find((c) => typeof c === 'string' && c.startsWith('language-'))?.slice(9)
+      : undefined);
+
+  const source = ctx.textContent(codeChild).trim();
+  if (!source) return null;
+
+  const meta = (codeChild.data as { meta?: string } | undefined)?.meta ?? '';
+  return { lang, source, meta };
+}
+
+function parseDiagramMeta(meta: string): { alt: string; caption: string | null } {
+  const altMatch = meta.match(/\balt=(?:"([^"]+)"|'([^']+)')/);
+  const captionMatch = meta.match(/\btitle=(?:"([^"]+)"|'([^']+)')/);
+  const caption = captionMatch?.[1] ?? captionMatch?.[2] ?? null;
+  const alt = altMatch?.[1] ?? altMatch?.[2] ?? caption ?? 'Diagram';
+  return { alt, caption };
+}
+
+function toCssPixels(value: number, unit: string | undefined): number {
+  return Math.round(unit?.toLowerCase() === 'pt' ? value * (96 / 72) : value);
+}
+
+function parseSvgDimensions(svg: string): { width?: number; height?: number } {
+  const svgTag = svg.match(/<svg\b[^>]*>/i)?.[0];
+  if (!svgTag) return {};
+
+  const widthMatch = svgTag.match(/\bwidth="([\d.]+)(pt|px)?"/i);
+  const heightMatch = svgTag.match(/\bheight="([\d.]+)(pt|px)?"/i);
+  if (widthMatch && heightMatch) {
+    return {
+      width: toCssPixels(Number.parseFloat(widthMatch[1]), widthMatch[2]),
+      height: toCssPixels(Number.parseFloat(heightMatch[1]), heightMatch[2]),
+    };
+  }
+
+  const viewBoxMatch = svgTag.match(/\bviewBox="[\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)"/i);
+  if (viewBoxMatch) {
+    return {
+      width: Math.round(Number.parseFloat(viewBoxMatch[1])),
+      height: Math.round(Number.parseFloat(viewBoxMatch[2])),
+    };
+  }
+
+  return {};
+}
+
+async function writeAssetPair(svgContent: string, svgFile: string, pngFile: string): Promise<void> {
+  const svgPath = path.join(DIAGRAMS_CACHE_DIR, svgFile);
+  const pngPath = path.join(DIAGRAMS_CACHE_DIR, pngFile);
+  if (!fs.existsSync(svgPath)) {
+    fs.writeFileSync(svgPath, svgContent, 'utf8');
+  }
+  if (!fs.existsSync(pngPath)) {
+    await sharp(Buffer.from(svgContent), { density: 144 }).png().toFile(pngPath);
+  }
+}
+
+async function buildDualThemeDiagramFigure({
+  lightSvg,
+  darkSvg,
+  alt,
+  caption,
+}: {
+  lightSvg: string;
+  darkSvg: string;
+  alt: string;
+  caption: string | null;
+}): Promise<HastElement> {
+  const { width, height } = parseSvgDimensions(lightSvg);
+
+  const hash = crypto
+    .createHash('sha1')
+    .update(`${lightSvg}\0${darkSvg}`)
+    .digest('hex')
+    .slice(0, 16);
+  fs.mkdirSync(DIAGRAMS_CACHE_DIR, { recursive: true });
+
+  const lightSvgFile = `${hash}-light.svg`;
+  const lightPngFile = `${hash}-light.png`;
+  const darkSvgFile = `${hash}-dark.svg`;
+  const darkPngFile = `${hash}-dark.png`;
+
+  await Promise.all([
+    writeAssetPair(lightSvg, lightSvgFile, lightPngFile),
+    writeAssetPair(darkSvg, darkSvgFile, darkPngFile),
+  ]);
+
+  const makeDiagramLink = (
+    variant: 'light' | 'dark',
+    svgFile: string,
+    pngFile: string
+  ): HastElement => ({
+    type: 'element',
+    tagName: 'a',
+    properties: {
+      className: ['img', `diagram__${variant}`],
+      href: `/assets/images/diagrams/${pngFile}`,
+      title: 'Click to view full-size',
+      ...(variant === 'dark' ? { 'aria-label': alt, hidden: true } : {}),
+    },
+    children: [
+      {
+        type: 'element',
+        tagName: 'picture',
+        properties: {},
+        children: [
+          {
+            type: 'element',
+            tagName: 'source',
+            properties: {
+              srcSet: `/assets/images/diagrams/${svgFile}`,
+              type: 'image/svg+xml',
+            },
+            children: [],
+          },
+          {
+            type: 'element',
+            tagName: 'img',
+            properties: {
+              className: ['diagram__img'],
+              src: `/assets/images/diagrams/${pngFile}`,
+              alt: variant === 'light' ? alt : '',
+              ...(width ? { width: String(width) } : {}),
+              ...(height ? { height: String(height) } : {}),
+              loading: 'lazy',
+              decoding: 'async',
+            },
+            children: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const figureChildren: HastElementContent[] = [
+    makeDiagramLink('light', lightSvgFile, lightPngFile),
+    makeDiagramLink('dark', darkSvgFile, darkPngFile),
+  ];
+
+  if (caption) {
+    figureChildren.push({
+      type: 'element',
+      tagName: 'figcaption',
+      properties: {},
+      children: [{ type: 'text', value: caption }],
+    });
+  }
+
+  return {
+    type: 'element',
+    tagName: 'figure',
+    properties: { className: ['diagram'] },
+    children: figureChildren,
+  };
+}
+
 /**
  * Renders fenced ```mermaid blocks at build time using `beautiful-mermaid` into
  * cached static `.svg` files paired with raster `.png` fallbacks via `<picture>`,
@@ -349,31 +528,12 @@ export const mermaidHastPlugin = defineHastPlugin({
   element: {
     filter: ['pre'],
     async visit(node, ctx) {
-      const codeChild = node.children.find(
-        (c): c is HastElement => c.type === 'element' && c.tagName === 'code'
-      );
-      if (!codeChild) return;
+      const fence = extractFenceBlock(node, ctx);
+      if (!fence || fence.lang !== 'mermaid') return;
 
-      const classes = codeChild.properties?.className;
-      const lang =
-        (codeChild.data as { lang?: string } | undefined)?.lang ??
-        (Array.isArray(classes)
-          ? classes.find((c) => typeof c === 'string' && c.startsWith('language-'))?.slice(9)
-          : undefined);
-      if (lang !== 'mermaid') return;
-
-      const source = ctx.textContent(codeChild).trim();
-      if (!source) return;
-
-      const meta = (codeChild.data as { meta?: string } | undefined)?.meta ?? '';
-      const altMatch = meta.match(/\balt=(?:"([^"]+)"|'([^']+)')/);
-      const captionMatch = meta.match(/\btitle=(?:"([^"]+)"|'([^']+)')/);
-      const alt =
-        altMatch?.[1] ?? altMatch?.[2] ?? captionMatch?.[1] ?? captionMatch?.[2] ?? 'Diagram';
-      const caption = captionMatch?.[1] ?? captionMatch?.[2] ?? null;
-
+      const { alt, caption } = parseDiagramMeta(fence.meta);
       const renderVariant = (theme: { bg: string; fg: string; accent: string }) =>
-        renderMermaidSVG(source, {
+        renderMermaidSVG(fence.source, {
           ...theme,
           font: 'system-ui, -apple-system, sans-serif',
         }).replace(/@import\s+url\([^)]+\);\s*/g, '');
@@ -382,101 +542,87 @@ export const mermaidHastPlugin = defineHastPlugin({
       const lightSvg = renderVariant({ bg: '#ffffff', fg: '#1f2937', accent: '#173854' });
       const darkSvg = renderVariant({ bg: '#262b33', fg: '#f3f5f8', accent: '#8bb8df' });
 
-      const dimMatch = lightSvg.match(/\bwidth="([\d.]+)"\s+height="([\d.]+)"/);
-      const width = dimMatch ? Math.round(Number.parseFloat(dimMatch[1])) : undefined;
-      const height = dimMatch ? Math.round(Number.parseFloat(dimMatch[2])) : undefined;
+      ctx.replaceNode(node, await buildDualThemeDiagramFigure({ lightSvg, darkSvg, alt, caption }));
+    },
+  },
+});
 
-      const hash = crypto
-        .createHash('sha1')
-        .update(`${lightSvg}\0${darkSvg}`)
-        .digest('hex')
-        .slice(0, 16);
-      fs.mkdirSync(DIAGRAMS_CACHE_DIR, { recursive: true });
+/**
+ * Renders fenced ```dot and ```graphviz blocks at build time using `@viz-js/viz`
+ * into dual-theme cached `.svg` + Sharp `.png` `<picture>` figures.
+ */
+export const graphvizHastPlugin = defineHastPlugin({
+  name: 'graphviz-diagrams',
+  element: {
+    filter: ['pre'],
+    async visit(node, ctx) {
+      const fence = extractFenceBlock(node, ctx);
+      if (!fence || (fence.lang !== 'dot' && fence.lang !== 'graphviz')) return;
 
-      const lightSvgFile = `${hash}-light.svg`;
-      const lightPngFile = `${hash}-light.png`;
-      const darkSvgFile = `${hash}-dark.svg`;
-      const darkPngFile = `${hash}-dark.png`;
-
-      const writeAssetPair = async (svgContent: string, svgFile: string, pngFile: string) => {
-        const svgPath = path.join(DIAGRAMS_CACHE_DIR, svgFile);
-        const pngPath = path.join(DIAGRAMS_CACHE_DIR, pngFile);
-        if (!fs.existsSync(svgPath)) {
-          fs.writeFileSync(svgPath, svgContent, 'utf8');
-        }
-        if (!fs.existsSync(pngPath)) {
-          await sharp(Buffer.from(svgContent), { density: 144 }).png().toFile(pngPath);
-        }
-      };
-
-      await Promise.all([
-        writeAssetPair(lightSvg, lightSvgFile, lightPngFile),
-        writeAssetPair(darkSvg, darkSvgFile, darkPngFile),
-      ]);
-
-      const makeDiagramLink = (variant: 'light' | 'dark', svgFile: string, pngFile: string) => ({
-        type: 'element' as const,
-        tagName: 'a',
-        properties: {
-          className: ['img', `diagram__${variant}`],
-          href: `/assets/images/diagrams/${pngFile}`,
-          title: 'Click to view full-size',
-          ...(variant === 'dark' ? { 'aria-label': alt, hidden: true } : {}),
-        },
-        children: [
-          {
-            type: 'element' as const,
-            tagName: 'picture',
-            properties: {},
-            children: [
-              {
-                type: 'element' as const,
-                tagName: 'source',
-                properties: {
-                  srcSet: `/assets/images/diagrams/${svgFile}`,
-                  type: 'image/svg+xml',
-                },
-                children: [],
-              },
-              {
-                type: 'element' as const,
-                tagName: 'img',
-                properties: {
-                  className: ['diagram__img'],
-                  src: `/assets/images/diagrams/${pngFile}`,
-                  alt: variant === 'light' ? alt : '',
-                  ...(width ? { width: String(width) } : {}),
-                  ...(height ? { height: String(height) } : {}),
-                  loading: 'lazy',
-                  decoding: 'async',
-                },
-                children: [],
-              },
-            ],
-          },
-        ],
-      });
-
-      const figureChildren: HastElementContent[] = [
-        makeDiagramLink('light', lightSvgFile, lightPngFile),
-        makeDiagramLink('dark', darkSvgFile, darkPngFile),
-      ];
-
-      if (caption) {
-        figureChildren.push({
-          type: 'element',
-          tagName: 'figcaption',
-          properties: {},
-          children: [{ type: 'text', value: caption }],
-        });
+      const engineMatch = fence.meta.match(/\bengine=(?:"([^"]+)"|'([^']+)'|([a-z]+))/i);
+      const engine = (
+        engineMatch?.[1] ??
+        engineMatch?.[2] ??
+        engineMatch?.[3] ??
+        'dot'
+      ).toLowerCase();
+      if (!GRAPHVIZ_ENGINES.has(engine)) {
+        throw new Error(
+          `Unsupported Graphviz engine "${engine}". Expected one of: ${Array.from(GRAPHVIZ_ENGINES).join(', ')}`
+        );
       }
 
-      ctx.replaceNode(node, {
-        type: 'element',
-        tagName: 'figure',
-        properties: { className: ['diagram'] },
-        children: figureChildren,
+      const { alt, caption } = parseDiagramMeta(fence.meta);
+      const viz = await getVizInstance();
+
+      const renderVariant = (palette: {
+        bg: string;
+        fg: string;
+        nodeBorder: string;
+        nodeFill: string;
+        edge: string;
+      }) =>
+        viz
+          .renderString(fence.source, {
+            format: 'svg',
+            engine,
+            graphAttributes: {
+              bgcolor: palette.bg,
+              fontcolor: palette.fg,
+              fontname: 'sans-serif',
+              pad: '0.25',
+            },
+            nodeAttributes: {
+              color: palette.nodeBorder,
+              fillcolor: palette.nodeFill,
+              fontcolor: palette.fg,
+              fontname: 'sans-serif',
+              style: 'filled',
+            },
+            edgeAttributes: {
+              color: palette.edge,
+              fontcolor: palette.fg,
+              fontname: 'sans-serif',
+            },
+          })
+          .replace(/@import\s+url\([^)]+\);\s*/g, '');
+
+      const lightSvg = renderVariant({
+        bg: '#ffffff',
+        fg: '#1f2937',
+        nodeBorder: '#173854',
+        nodeFill: '#f8fafc',
+        edge: '#475569',
       });
+      const darkSvg = renderVariant({
+        bg: '#262b33',
+        fg: '#f3f5f8',
+        nodeBorder: '#8bb8df',
+        nodeFill: '#1e242c',
+        edge: '#94a3b8',
+      });
+
+      ctx.replaceNode(node, await buildDualThemeDiagramFigure({ lightSvg, darkSvg, alt, caption }));
     },
   },
 });

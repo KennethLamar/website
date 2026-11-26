@@ -1,7 +1,7 @@
 ---
 title: "Authoring Features Showcase"
 date: "2026-11-25"
-metaDesc: "Draft validation post exercising GFM callouts, footnotes, build-time Mermaid diagrams, Shiki enhancements, <Code>, and <ImageCompare>."
+metaDesc: "Draft validation post exercising GFM callouts, footnotes, build-time Mermaid and Graphviz diagrams, Shiki enhancements, <Code>, and <ImageCompare>."
 draft: true
 tags:
   - test
@@ -24,6 +24,20 @@ flowchart LR
   Shiki --> Static[Static dist/ HTML]
   Mermaid --> Static
   Callouts --> Static
+```
+
+## Build-Time Graphviz Diagram
+
+```dot title="Build pipeline dependencies"
+digraph Pipeline {
+  rankdir=LR;
+  node [shape=box, style="filled,rounded"];
+  Content [label="Markdown / MDX"];
+  Plugins [label="Mermaid + Graphviz"];
+  Cache [label=".cache/diagrams/"];
+  Dist [label="dist/ SVG + PNG"];
+  Content -> Plugins -> Cache -> Dist;
+}
 ```
 
 ## GFM Callouts and Footnotes
