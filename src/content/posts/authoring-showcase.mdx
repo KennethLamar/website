@@ -1,0 +1,86 @@
+---
+title: "Authoring Features Showcase"
+date: "2026-11-25"
+metaDesc: "Draft validation post exercising GFM callouts, footnotes, build-time Mermaid diagrams, Shiki enhancements, <Code>, and <ImageCompare>."
+draft: true
+tags:
+  - test
+---
+
+import Code from '@components/Code.astro';
+import ImageCompare from '@components/ImageCompare.astro';
+import bloodMoon from '../photos/Blood Moon.jpg';
+import bloodMoonEclipse from '../photos/Blood Moon Eclipse.jpg';
+
+This draft post validates all new Markdown and MDX authoring features in one place and stays excluded from public listings, feeds, sitemaps, and search indexes while `draft: true`.[^1]
+
+## Build-Time Mermaid Diagram
+
+```mermaid
+flowchart LR
+  Author[Markdown / MDX] --> Shiki[Dual-Theme Shiki + Meta]
+  Author --> Mermaid[beautiful-mermaid SVG + PNG]
+  Author --> Callouts[GFM Callouts & Footnotes]
+  Shiki --> Static[Static dist/ HTML]
+  Mermaid --> Static
+  Callouts --> Static
+```
+
+## GFM Callouts and Footnotes
+
+> [!NOTE]
+> Highlights neutral background context or helpful implementation notes in Markdown and MDX.
+
+> [!TIP]
+> Useful shortcuts and optional workflows appear cleanly in green in both light and dark modes.[^2]
+
+> [!IMPORTANT]
+> Emphasizes key requirements or architectural constraints without relying on client-side JavaScript.
+
+> [!WARNING]
+> Warns about edge cases, caching behavior, or non-obvious interactions before making edits.
+
+> [!CAUTION]
+> Flags destructive or irreversible operations clearly in high-contrast red.
+
+## Shiki Highlights, Diffs, Titles & Code Component
+
+Fenced code block with `title="..."`, line-range highlighting (`{2}`), and inline markers (`[!code --]`, `[!code ++]`, `[!code highlight]`):
+
+```ts title="counter.ts" {2}
+export function increment(value: number): number {
+  const step = 1;
+  return value - step; // [!code --]
+  return value + step; // [!code ++]
+}
+
+export const DEFAULT_START = 0; // [!code highlight]
+```
+
+Explicit `<Code>` component rendered with dual themes and custom metadata:
+
+<Code
+  lang="systemd"
+  meta='title="site.service" {2}'
+  code={`[Unit]
+Description=Personal Static Site Service
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/node server.mjs // [!code highlight]`}
+/>
+
+## Interactive Before/After Image Comparison
+
+<ImageCompare
+  before={bloodMoon}
+  after={bloodMoonEclipse}
+  beforeAlt="Full Blood Moon before deeper eclipse shadow"
+  afterAlt="Blood Moon during lunar eclipse"
+  beforeLabel="Blood Moon"
+  afterLabel="Lunar Eclipse"
+  caption="Drag the divider with JavaScript enabled, or compare stacked full-width figures with JavaScript disabled."
+/>
+
+[^1]: Draft posts remain accessible directly at `/posts/authoring-showcase/` for preview while `verify-dist.mjs` confirms zero draft leakage.
+[^2]: GFM footnote references (`[^id]`) automatically wire bidirectional back-links in built HTML.
