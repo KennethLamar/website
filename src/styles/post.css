@@ -163,7 +163,8 @@
 }
 
 .post__body pre.astro-code[data-title] {
-  padding-top: calc(var(--size-base) + 1.5rem);
+  --code-header-height: 2.35rem;
+  padding-top: calc(var(--code-header-height) + var(--size-base));
 }
 
 .post__body pre.astro-code[data-title]::before {
@@ -172,10 +173,15 @@
   top: 0;
   left: 0;
   right: 0;
-  padding: 0.25rem var(--size-base);
+  height: var(--code-header-height);
+  display: flex;
+  align-items: center;
+  padding: 0 5rem 0 var(--size-base);
+  box-sizing: border-box;
   font-family: var(--font-base);
   font-size: var(--size-300);
   font-weight: 700;
+  line-height: 1.2;
   color: var(--color-text);
   background: var(--color-bg-glare);
   border-bottom: 1px solid var(--color-stroke);
@@ -386,6 +392,16 @@
 
 .post__body .code-block-enhanced pre.astro-code > code {
   padding-right: 0;
+}
+
+.post__body .code-block-enhanced--titled pre.astro-code {
+  padding-right: var(--size-base);
+}
+
+.post__body .code-block-enhanced--titled .copy-code-btn {
+  top: 1.175rem;
+  right: 0.5rem;
+  transform: translateY(-50%);
 }
 
 .copy-code-btn {

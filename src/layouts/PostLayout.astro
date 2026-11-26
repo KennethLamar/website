@@ -308,6 +308,9 @@ const indexable = isLivePost(post);
 
         const wrap = document.createElement('div');
         wrap.className = 'code-block-enhanced';
+        if (pre.hasAttribute('data-title')) {
+          wrap.classList.add('code-block-enhanced--titled');
+        }
         pre.parentElement.insertBefore(wrap, pre);
         wrap.appendChild(pre);
 

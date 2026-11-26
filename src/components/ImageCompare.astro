@@ -119,6 +119,7 @@ const sliderLabel = `Compare ${beforeLabel} and ${afterLabel}`;
   .compare.is-enhanced .compare__panel--before {
     position: absolute;
     inset: 0;
+    z-index: 1;
     clip-path: inset(0 calc(100% - var(--compare-pos, 50%)) 0 0);
   }
 
@@ -126,6 +127,7 @@ const sliderLabel = `Compare ${beforeLabel} and ${afterLabel}`;
   .compare.is-enhanced .compare__panel--after :global(.compare__img) {
     height: 100%;
     object-fit: cover;
+    z-index: 0;
   }
 
   .compare.is-enhanced .compare__badge {

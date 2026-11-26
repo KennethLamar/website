@@ -518,6 +518,82 @@ async function buildDualThemeDiagramFigure({
   };
 }
 
+interface MermaidTheme {
+  bg: string;
+  fg: string;
+  accent: string;
+  surface: string;
+  border: string;
+  line: string;
+  muted: string;
+}
+
+function mixHex(fgHex: string, bgHex: string, fgWeight: number): string {
+  const parse = (hex: string): [number, number, number] => {
+    const clean = hex.replace('#', '');
+    return [
+      Number.parseInt(clean.slice(0, 2), 16),
+      Number.parseInt(clean.slice(2, 4), 16),
+      Number.parseInt(clean.slice(4, 6), 16),
+    ];
+  };
+  const [fr, fg, fb] = parse(fgHex);
+  const [br, bg, bb] = parse(bgHex);
+  const toHex = (n: number) => Math.round(n).toString(16).padStart(2, '0');
+  const r = fr * fgWeight + br * (1 - fgWeight);
+  const g = fg * fgWeight + bg * (1 - fgWeight);
+  const b = fb * fgWeight + bb * (1 - fgWeight);
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+/**
+ * Resolves `beautiful-mermaid` CSS custom properties and `color-mix()` rules into
+ * concrete hex colors and inserts an explicit background `<rect>` so both standalone
+ * SVG clicks and Sharp/librsvg PNG fallbacks render identically across browsers.
+ */
+function resolveMermaidSvg(rawSvg: string, theme: MermaidTheme): string {
+  const vars: Record<string, string> = {
+    '--bg': theme.bg,
+    '--fg': theme.fg,
+    '--accent': theme.accent,
+    '--surface': theme.surface,
+    '--border': theme.border,
+    '--line': theme.line,
+    '--muted': theme.muted,
+    '--_text': theme.fg,
+    '--_text-sec': mixHex(theme.fg, theme.bg, 0.6),
+    '--_text-muted': theme.muted,
+    '--_text-faint': mixHex(theme.fg, theme.bg, 0.25),
+    '--_line': theme.line,
+    '--_arrow': theme.accent,
+    '--_node-fill': theme.surface,
+    '--_node-stroke': theme.border,
+    '--_group-fill': theme.bg,
+    '--_group-hdr': mixHex(theme.fg, theme.bg, 0.05),
+    '--_inner-stroke': mixHex(theme.fg, theme.bg, 0.12),
+    '--_key-badge': mixHex(theme.fg, theme.bg, 0.1),
+  };
+
+  let svg = rawSvg
+    .replace(/@import\s+url\([^)]+\);\s*/g, '')
+    .replace(
+      /text\s*\{\s*font-family:[^}]*\}/g,
+      "text { font-family: Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif; }"
+    )
+    .replace(/\s*svg\s*\{[\s\S]*?\}\s*(?=<\/style>)/g, '\n')
+    .replace(/(<svg\b[^>]*\bstyle=")[^"]*(")/i, `$1background:${theme.bg}$2`)
+    .replace(/var\((--[a-z0-9_-]+)\)/gi, (match, name: string) => vars[name] ?? match);
+
+  const bgRect = `\n<rect width="100%" height="100%" fill="${theme.bg}" />`;
+  if (svg.includes('</defs>')) {
+    svg = svg.replace('</defs>', `</defs>${bgRect}`);
+  } else if (svg.includes('</style>')) {
+    svg = svg.replace('</style>', `</style>${bgRect}`);
+  }
+
+  return svg;
+}
+
 /**
  * Renders fenced ```mermaid blocks at build time using `beautiful-mermaid` into
  * cached static `.svg` files paired with raster `.png` fallbacks via `<picture>`,
@@ -532,15 +608,39 @@ export const mermaidHastPlugin = defineHastPlugin({
       if (!fence || fence.lang !== 'mermaid') return;
 
       const { alt, caption } = parseDiagramMeta(fence.meta);
-      const renderVariant = (theme: { bg: string; fg: string; accent: string }) =>
-        renderMermaidSVG(fence.source, {
-          ...theme,
-          font: 'system-ui, -apple-system, sans-serif',
-        }).replace(/@import\s+url\([^)]+\);\s*/g, '');
+      const renderVariant = (theme: MermaidTheme) =>
+        resolveMermaidSvg(
+          renderMermaidSVG(fence.source, {
+            bg: theme.bg,
+            fg: theme.fg,
+            accent: theme.accent,
+            surface: theme.surface,
+            border: theme.border,
+            line: theme.line,
+            muted: theme.muted,
+            font: 'Arial',
+          }),
+          theme
+        );
 
-      // Strip external font imports so cached SVG works standalone offline & under CSP.
-      const lightSvg = renderVariant({ bg: '#ffffff', fg: '#1f2937', accent: '#173854' });
-      const darkSvg = renderVariant({ bg: '#262b33', fg: '#f3f5f8', accent: '#8bb8df' });
+      const lightSvg = renderVariant({
+        bg: '#ffffff',
+        fg: '#1f2937',
+        accent: '#173854',
+        surface: '#f8fafc',
+        border: '#173854',
+        line: '#475569',
+        muted: '#4b5563',
+      });
+      const darkSvg = renderVariant({
+        bg: '#262b33',
+        fg: '#f3f5f8',
+        accent: '#8bb8df',
+        surface: '#1e242c',
+        border: '#8bb8df',
+        line: '#94a3b8',
+        muted: '#cbd5e1',
+      });
 
       ctx.replaceNode(node, await buildDualThemeDiagramFigure({ lightSvg, darkSvg, alt, caption }));
     },
@@ -589,23 +689,31 @@ export const graphvizHastPlugin = defineHastPlugin({
             graphAttributes: {
               bgcolor: palette.bg,
               fontcolor: palette.fg,
-              fontname: 'sans-serif',
+              fontname: 'Arial',
+              fontsize: '12',
               pad: '0.25',
             },
             nodeAttributes: {
               color: palette.nodeBorder,
               fillcolor: palette.nodeFill,
               fontcolor: palette.fg,
-              fontname: 'sans-serif',
+              fontname: 'Arial',
+              fontsize: '12',
+              margin: '0.25,0.12',
               style: 'filled',
             },
             edgeAttributes: {
               color: palette.edge,
               fontcolor: palette.fg,
-              fontname: 'sans-serif',
+              fontname: 'Arial',
+              fontsize: '11',
             },
           })
-          .replace(/@import\s+url\([^)]+\);\s*/g, '');
+          .replace(/@import\s+url\([^)]+\);\s*/g, '')
+          .replace(
+            /font-family="Arial"/g,
+            'font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif"'
+          );
 
       const lightSvg = renderVariant({
         bg: '#ffffff',

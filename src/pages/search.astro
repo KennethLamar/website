@@ -143,6 +143,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     url: string;
     meta?: { title?: string };
     excerpt?: string;
+    content?: string;
   }
 
   interface PagefindModule {
@@ -166,8 +167,24 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     return pfPromise;
   }
 
-  function appendSafeExcerpt(target: HTMLElement, excerptHtml: string): void {
-    const parts = excerptHtml.split(/(<mark>[\s\S]*?<\/mark>)/gi);
+  function appendSafeExcerpt(target: HTMLElement, excerptHtml: string, fullContent?: string): void {
+    const plainExcerpt = excerptHtml
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const plainContent = (fullContent ?? '').replace(/\s+/g, ' ').trim();
+    const cutStart = plainContent
+      ? !plainContent.startsWith(plainExcerpt)
+      : /^[a-z]/.test(plainExcerpt);
+    const cutEnd = plainContent
+      ? !plainContent.endsWith(plainExcerpt)
+      : !/[.!?…]$/.test(plainExcerpt);
+
+    if (cutStart && !/^(?:\.{3}|…)/.test(plainExcerpt)) {
+      target.appendChild(document.createTextNode('... '));
+    }
+
+    const parts = excerptHtml.trim().split(/(<mark>[\s\S]*?<\/mark>)/gi);
     for (const part of parts) {
       const match = part.match(/^<mark>([\s\S]*?)<\/mark>$/i);
       if (match) {
@@ -177,6 +194,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       } else if (part) {
         target.appendChild(document.createTextNode(part.replace(/<[^>]+>/g, '')));
       }
+    }
+
+    if (cutEnd && !/(?:\.{3}|…)$/.test(plainExcerpt)) {
+      const lastNode = target.lastChild;
+      if (lastNode?.nodeType === Node.TEXT_NODE && lastNode.textContent) {
+        lastNode.textContent = lastNode.textContent.replace(/\s+$/, '');
+      }
+      target.appendChild(document.createTextNode('...'));
     }
   }
 
@@ -225,7 +250,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       if (item.excerpt) {
         const p = document.createElement('p');
         p.className = 'search-result__excerpt';
-        appendSafeExcerpt(p, item.excerpt);
+        appendSafeExcerpt(p, item.excerpt, item.content);
         li.appendChild(p);
       }
       resultsEl.appendChild(li);
